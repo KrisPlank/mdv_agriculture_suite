@@ -4,7 +4,7 @@ from psycopg2 import IntegrityError
 
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 from odoo.tools import mute_logger
 
 from .common import AgriCommon
@@ -36,6 +36,15 @@ class TestLivestock(AgriCommon):
         self.assertEqual(self.cow.farm_id, self.farm, 'farm follows the herd')
         self.assertEqual(self.flock.current_count, 1000)
         self.assertEqual(self.flock.age_weeks, 21)
+
+    def test_new_herd_can_select_farm_without_default_context(self):
+        with Form(self.env['mdv.agri.herd']) as herd_form:
+            herd_form.name = 'Farm Selection Test'
+            herd_form.farm_id = self.farm
+            herd_form.species_id = self.cattle
+            herd = herd_form.save()
+
+        self.assertEqual(herd.farm_id, self.farm)
 
     def test_closeout_only_for_count_by_head(self):
         self.assertEqual(self.flock.status, 'active')

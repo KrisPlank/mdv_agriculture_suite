@@ -20,7 +20,7 @@ class AgriHerd(models.Model):
     code = fields.Char()
     active = fields.Boolean(default=True)
     color = fields.Integer()
-    farm_id = fields.Many2one('mdv.agri.farm', required=True, ondelete='restrict', check_company=True, index=True)
+    farm_id = fields.Many2one('mdv.agri.farm', required=True, ondelete='restrict', index=True)
     company_id = fields.Many2one(related='farm_id.company_id', store=True, index=True)
     currency_id = fields.Many2one(related='company_id.currency_id')
     species_id = fields.Many2one('mdv.agri.animal.species', required=True)
