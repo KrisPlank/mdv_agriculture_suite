@@ -56,7 +56,6 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_record_daily_feed" type="object" string="Record Today's Feed" class="btn-primary" invisible="not ration_line_ids or status == 'closed'"/>
                     <button name="action_open_closeout" type="object" string="Flock Closeout" class="btn-primary" invisible="not is_flock"/>
                     <button name="action_create_analytic_account" type="object" string="Create Analytic Account" invisible="analytic_account_id or status == 'closed'" groups="analytic.group_analytic_accounting"/>
                     <field name="status" widget="statusbar" statusbar_visible="active,closed" readonly="1"/>
@@ -141,13 +140,17 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Daily Ration" name="ration">
-                            <p class="text-muted">Quantity per head per day. "Record Today's Feed" multiplies it by the head count and takes it out of the farm stock.</p>
-                            <field name="ration_line_ids" readonly="status == 'closed'">
-                                <list editable="bottom">
+                        <page string="Feed Batches" name="feed_batches">
+                            <field name="feed_purchase_line_ids" readonly="1">
+                                <list>
+                                    <field name="delivered_date"/>
+                                    <field name="vendor_id"/>
+                                    <field name="invoice_number"/>
                                     <field name="product_id"/>
-                                    <field name="qty_per_head"/>
+                                    <field name="quantity" string="Amount"/>
                                     <field name="uom_id"/>
+                                    <field name="unit_price"/>
+                                    <field name="subtotal"/>
                                 </list>
                             </field>
                         </page>

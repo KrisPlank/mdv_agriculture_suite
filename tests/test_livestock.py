@@ -297,6 +297,55 @@ class TestLivestock(AgriCommon):
         with self.assertRaises(UserError):
             self.herd.action_record_daily_feed()
 
+    def test_feed_purchase_replaces_stock_updates_cost_and_creates_bill(self):
+        billing_date = self.today - timedelta(days=1)
+        delivered_date = self.today - timedelta(days=2)
+        purchase = self.env['mdv.agri.feed.purchase'].create({
+            'vendor_id': self.vendor.id,
+            'invoice_number': 'FEED-1042',
+            'billing_date': billing_date,
+            'delivered_date': delivered_date,
+            'company_id': self.company.id,
+            'line_ids': [Command.create({
+                'herd_id': self.flock.id,
+                'product_id': self.feed.id,
+                'quantity': 125.0,
+                'unit_price': 0.75,
+            })],
+        })
+
+        action = purchase.action_record_purchase()
+        bill = self.env['account.move'].browse(action['res_id'])
+        line = purchase.line_ids
+        cost_line = self.env['mdv.agri.cost.line'].search([
+            ('herd_id', '=', self.flock.id), ('product_id', '=', self.feed.id),
+            ('date', '=', delivered_date),
+        ], limit=1)
+
+        self.assertEqual(purchase.state, 'recorded')
+        self.assertEqual(purchase.bill_id, bill)
+        self.assertEqual(bill.move_type, 'in_invoice')
+        self.assertEqual(bill.partner_id, self.vendor)
+        self.assertEqual(bill.invoice_date, billing_date)
+        self.assertEqual(bill.ref, 'FEED-1042')
+        self.assertEqual(bill.invoice_line_ids.product_id, self.feed)
+        self.assertEqual(bill.invoice_line_ids.quantity, 125.0)
+        self.assertEqual(bill.invoice_line_ids.price_unit, 0.75)
+        self.assertAlmostEqual(self._qty(self.feed), 125.0)
+        self.assertAlmostEqual(self.feed.standard_price, 0.75)
+        self.assertEqual(line.herd_id, self.flock)
+        self.assertEqual(line.delivered_date, delivered_date)
+        self.assertEqual(cost_line.herd_id, self.flock)
+        self.assertEqual(cost_line.date, delivered_date)
+        self.assertAlmostEqual(cost_line.unit_cost, 0.75)
+        self.assertAlmostEqual(cost_line.amount, 93.75)
+        self.assertIn(line, self.flock.feed_purchase_line_ids)
+
+        self.feed.standard_price = 1.25
+        self.assertAlmostEqual(line.unit_price, 0.75)
+        with self.assertRaises(UserError):
+            line.unit_price = 1.0
+
     def test_feed_per_litre(self):
         self.herd.action_record_daily_feed()
         self.env['mdv.agri.milk.log'].create({'animal_id': self.cow.id, 'quantity_l': 32, 'session': 'day'})

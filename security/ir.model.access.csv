@@ -56,6 +56,10 @@ access_egg_log_user,egg.log user,model_mdv_agri_egg_log,group_agri_user,1,1,1,0
 access_egg_log_manager,egg.log manager,model_mdv_agri_egg_log,group_agri_manager,1,1,1,1
 access_feed_log_user,feed.log user,model_mdv_agri_feed_log,group_agri_user,1,1,1,0
 access_feed_log_manager,feed.log manager,model_mdv_agri_feed_log,group_agri_manager,1,1,1,1
+access_feed_purchase_user,feed.purchase user,model_mdv_agri_feed_purchase,group_agri_user,1,1,1,0
+access_feed_purchase_manager,feed.purchase manager,model_mdv_agri_feed_purchase,group_agri_manager,1,1,1,1
+access_feed_purchase_line_user,feed.purchase.line user,model_mdv_agri_feed_purchase_line,group_agri_user,1,1,1,0
+access_feed_purchase_line_manager,feed.purchase.line manager,model_mdv_agri_feed_purchase_line,group_agri_manager,1,1,1,1
 access_mortality_user,mortality user,model_mdv_agri_mortality,group_agri_user,1,1,1,0
 access_mortality_manager,mortality manager,model_mdv_agri_mortality,group_agri_manager,1,1,1,1
 access_crop_request_user,crop.request user,model_mdv_agri_crop_request,group_agri_user,1,1,1,0

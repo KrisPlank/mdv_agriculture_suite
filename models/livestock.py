@@ -46,6 +46,7 @@ class AgriHerd(models.Model):
     ration_line_ids = fields.One2many('mdv.agri.feed.ration', 'herd_id', string='Daily Ration')
     cost_line_ids = fields.One2many('mdv.agri.cost.line', 'herd_id', string='Costs')
     analytic_account_id = fields.Many2one('account.analytic.account', check_company=True, copy=False)
+    feed_purchase_line_ids = fields.One2many('mdv.agri.feed.purchase.line', 'herd_id', string='Feed Purchases')
     closeout_date = fields.Date('Date', required=True, default=fields.Date.context_today, copy=False)
     closeout_customer_id = fields.Many2one('res.partner', 'Customer', check_company=True, copy=False)
     closeout_animals_sold = fields.Integer('Number of animals sold', compute='_compute_closeout_animals_sold',

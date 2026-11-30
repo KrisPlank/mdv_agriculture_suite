@@ -14,6 +14,7 @@ from . import weather
 from . import livestock
 from . import livestock_health
 from . import livestock_production
+from . import livestock_feed
 from . import crop_request
 from . import stock
 from . import sale

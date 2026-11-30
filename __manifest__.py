@@ -42,6 +42,7 @@
         'views/harvest_views.xml',
         'views/scouting_weather_views.xml',
         'views/livestock_views.xml',
+        'views/livestock_feed_views.xml',
         'views/request_settings_views.xml',
         'views/portal_templates.xml',
         'report/agriculture_reports.xml',
