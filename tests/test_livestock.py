@@ -37,6 +37,86 @@ class TestLivestock(AgriCommon):
         self.assertEqual(self.flock.current_count, 1000)
         self.assertEqual(self.flock.age_weeks, 21)
 
+    def test_closeout_only_for_count_by_head(self):
+        self.assertEqual(self.flock.status, 'active')
+        with self.assertRaises(UserError):
+            self.herd.action_open_closeout()
+        action = self.flock.action_open_closeout()
+        self.assertEqual(action['res_model'], 'mdv.agri.herd')
+        self.assertEqual(action['res_id'], self.flock.id)
+
+    def test_batch_sales_update_flock_head_count(self):
+        batch = self.env['mdv.agri.herd.closeout.batch'].create({
+            'herd_id': self.flock.id,
+            'animals_sold': 75,
+            'price_per_animal': 20.0,
+            'average_weight': 4.5,
+        })
+        self.assertEqual(self.flock.current_count, 925)
+        batch.animals_sold = 100
+        self.assertEqual(self.flock.current_count, 900)
+        batch.unlink()
+        self.assertEqual(self.flock.current_count, 1000)
+        with self.assertRaises(ValidationError):
+            self.env['mdv.agri.herd.closeout.batch'].create({
+                'herd_id': self.flock.id,
+                'animals_sold': 1001,
+                'price_per_animal': 20.0,
+                'average_weight': 4.5,
+            })
+
+    def test_flock_closeout_creates_invoice_and_can_reset(self):
+        self.flock.write({
+            'closeout_customer_id': self.customer.id,
+            'closeout_culls': 20,
+            'closeout_leftover_feed': 30.5,
+            'closeout_batch_ids': [
+                Command.create({
+                    'date': self.today - timedelta(days=2),
+                    'animals_sold': 480,
+                    'price_per_animal': 25.0,
+                    'average_weight': 4.5,
+                }),
+                Command.create({
+                    'date': self.today - timedelta(days=1),
+                    'animals_sold': 500,
+                    'price_per_animal': 23.0,
+                    'average_weight': 4.8,
+                }),
+            ],
+        })
+        self.assertEqual(self.flock.closeout_animals_sold, 980)
+        self.assertEqual(self.flock.current_count, 20)
+        action = self.flock.action_close_and_create_invoice()
+        invoice = self.env['account.move'].browse(action['res_id'])
+
+        self.assertEqual(invoice.move_type, 'out_invoice')
+        self.assertEqual(invoice.invoice_date, self.today)
+        self.assertEqual(invoice.partner_id, self.customer)
+        self.assertEqual(len(invoice.invoice_line_ids), 2)
+        self.assertEqual(invoice.invoice_line_ids.mapped('quantity'), [480, 500])
+        self.assertEqual(invoice.invoice_line_ids.mapped('price_unit'), [25.0, 23.0])
+        self.assertEqual(invoice.invoice_line_ids.mapped('product_id.name'), [
+            '%s-%s' % (self.today - timedelta(days=2), self.flock.name),
+            '%s-%s' % (self.today - timedelta(days=1), self.flock.name),
+        ])
+        self.assertEqual(self.flock.status, 'closed')
+        self.assertEqual(self.flock.current_count, 0)
+        self.assertEqual(self.flock.closeout_mortality_id.count, 20)
+        with self.assertRaises(UserError):
+            self.flock.closeout_batch_ids[0].write({'price_per_animal': 30.0})
+        with self.assertRaises(UserError):
+            self.flock.write({'name': 'Edited after closeout'})
+
+        self.flock.action_reset_closeout()
+        self.assertEqual(self.flock.status, 'active')
+        self.assertEqual(self.flock.current_count, 20)
+        self.assertEqual(self.flock.sold_count, 0)
+        self.assertFalse(self.flock.closeout_invoice_id)
+        self.assertFalse(self.flock.closeout_mortality_id)
+        self.assertEqual(self.flock.closeout_batch_ids.mapped('animals_sold'), [480, 500])
+        self.assertEqual(self.flock.closeout_leftover_feed, 30.5)
+
     def test_flock_mortality(self):
         self.env['mdv.agri.mortality'].create({'herd_id': self.flock.id, 'count': 12, 'cause': 'disease'})
         self.assertEqual(self.flock.current_count, 988)

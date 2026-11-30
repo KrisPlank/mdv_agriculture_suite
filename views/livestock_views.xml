@@ -10,6 +10,7 @@
                 <field name="farm_id"/>
                 <field name="species_id"/>
                 <field name="herd_type"/>
+                <field name="status" widget="badge" decoration-success="status == 'active'" decoration-muted="status == 'closed'"/>
                 <field name="shed" optional="show"/>
                 <field name="mdv_agri_imperial_units" column_invisible="1"/>
                 <field name="current_count" sum="Total"/>
@@ -27,6 +28,7 @@
         <field name="arch" type="xml">
             <kanban>
                 <field name="is_flock"/>
+                <field name="status"/>
                 <field name="species_kind"/>
                 <field name="mdv_agri_imperial_units"/>
                 <templates>
@@ -34,6 +36,7 @@
                         <div class="d-flex">
                             <field name="name" class="fw-bold fs-5"/>
                             <field name="herd_type" class="ms-auto badge text-bg-light"/>
+                            <field name="status" class="ms-2 badge text-bg-light"/>
                         </div>
                         <div class="text-muted"><field name="farm_id"/> - <field name="shed"/></div>
                         <div class="fs-4"><field name="current_count"/> <span class="fs-6 text-muted">head</span></div>
@@ -52,8 +55,10 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_record_daily_feed" type="object" string="Record Today's Feed" class="btn-primary" invisible="not ration_line_ids"/>
-                    <button name="action_create_analytic_account" type="object" string="Create Analytic Account" invisible="analytic_account_id" groups="analytic.group_analytic_accounting"/>
+                    <button name="action_record_daily_feed" type="object" string="Record Today's Feed" class="btn-primary" invisible="not ration_line_ids or status == 'closed'"/>
+                    <button name="action_open_closeout" type="object" string="Flock Closeout" class="btn-primary" invisible="not is_flock or status != 'active'"/>
+                    <button name="action_create_analytic_account" type="object" string="Create Analytic Account" invisible="analytic_account_id or status == 'closed'" groups="analytic.group_analytic_accounting"/>
+                    <field name="status" widget="statusbar" statusbar_visible="active,closed" readonly="1"/>
                 </header>
                 <sheet>
                     <field name="mdv_agri_imperial_units" invisible="1"/>
@@ -76,27 +81,29 @@
                         </button>
                     </div>
                     <div class="oe_title">
-                        <h1><field name="name" placeholder="e.g. Milking Herd A"/></h1>
+                        <h1><field name="name" placeholder="e.g. Milking Herd A" readonly="status == 'closed'"/></h1>
                     </div>
                     <group>
                         <group>
-                            <field name="farm_id"/>
-                            <field name="species_id"/>
-                            <field name="breed_id"/>
-                            <field name="herd_type"/>
-                            <field name="is_flock"/>
-                            <field name="shed"/>
-                            <field name="keeper_id"/>
+                            <field name="farm_id" readonly="status == 'closed'"/>
+                            <field name="species_id" readonly="status == 'closed'"/>
+                            <field name="breed_id" readonly="status == 'closed'"/>
+                            <field name="herd_type" readonly="status == 'closed'"/>
+                            <field name="is_flock" readonly="status == 'closed'"/>
+                            <field name="status" readonly="1"/>
+                            <field name="shed" readonly="status == 'closed'"/>
+                            <field name="keeper_id" readonly="status == 'closed'"/>
                         </group>
                         <group>
-                            <field name="placement_date" invisible="not is_flock"/>
+                            <field name="placement_date" invisible="not is_flock" readonly="status == 'closed'"/>
                             <field name="age_weeks" invisible="not is_flock"/>
-                            <field name="initial_count" invisible="not is_flock"/>
-                            <field name="sold_count" invisible="not is_flock"/>
+                            <field name="initial_count" invisible="not is_flock" readonly="status == 'closed'"/>
+                            <field name="sold_count" invisible="not is_flock" readonly="status == 'closed'"/>
+                            <field name="batch_sold_count" string="Batches Sold" invisible="not is_flock" readonly="1"/>
                             <field name="current_count"/>
                             <field name="mortality_count"/>
                             <field name="mortality_pct"/>
-                            <field name="analytic_account_id" groups="analytic.group_analytic_accounting"/>
+                            <field name="analytic_account_id" readonly="status == 'closed'" groups="analytic.group_analytic_accounting"/>
                             <field name="company_id" invisible="1"/>
                             <field name="currency_id" invisible="1"/>
                         </group>
@@ -118,7 +125,7 @@
                     </group>
                     <notebook>
                         <page string="Animals" name="animals" invisible="is_flock">
-                            <field name="animal_ids" context="{'default_herd_id': id, 'default_species_id': species_id}">
+                            <field name="animal_ids" context="{'default_herd_id': id, 'default_species_id': species_id}" readonly="status == 'closed'">
                                 <list>
                                     <field name="tag"/>
                                     <field name="name"/>
@@ -133,7 +140,7 @@
                         </page>
                         <page string="Daily Ration" name="ration">
                             <p class="text-muted">Quantity per head per day. "Record Today's Feed" multiplies it by the head count and takes it out of the farm stock.</p>
-                            <field name="ration_line_ids">
+                            <field name="ration_line_ids" readonly="status == 'closed'">
                                 <list editable="bottom">
                                     <field name="product_id"/>
                                     <field name="qty_per_head"/>
@@ -141,8 +148,19 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Batches Sold" name="batches_sold" invisible="not is_flock">
+                            <field name="closeout_batch_ids" readonly="status == 'closed'">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="animals_sold" string="Number of animals sold"/>
+                                    <field name="price_per_animal"/>
+                                    <field name="average_weight" string="Average weight per animal (lb)"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Mortality" name="mortality">
-                            <field name="mortality_ids" context="{'default_herd_id': id}">
+                            <field name="mortality_ids" context="{'default_herd_id': id}" readonly="status == 'closed'">
                                 <list editable="bottom">
                                     <field name="date"/>
                                     <field name="animal_id"/>
@@ -153,11 +171,58 @@
                             </field>
                         </page>
                         <page string="Notes" name="notes">
-                            <field name="notes"/>
+                            <field name="notes" readonly="status == 'closed'"/>
                         </page>
                     </notebook>
                 </sheet>
                 <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_agri_herd_closeout_form" model="ir.ui.view">
+        <field name="name">mdv.agri.herd.closeout.form</field>
+        <field name="model">mdv.agri.herd</field>
+        <field name="arch" type="xml">
+            <form string="Flock Closeout">
+                <header>
+                    <button name="action_close_and_create_invoice" type="object" string="Close and Create Invoice" class="btn-primary" invisible="status != 'active'"/>
+                    <button name="action_reset_closeout" type="object" string="Reset to Draft" invisible="status != 'closed'"/>
+                    <field name="status" widget="statusbar" statusbar_visible="active,closed" readonly="1"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_closeout_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o" invisible="not closeout_invoice_id">
+                            <span class="o_stat_text">Invoice</span>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="closeout_date" string="Date" readonly="status == 'closed'"/>
+                            <field name="closeout_customer_id" string="Customer" readonly="status == 'closed'"/>
+                            <field name="closeout_animals_sold" string="Number of animals sold" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="closeout_culls" string="Number of culls" readonly="status == 'closed'"/>
+                            <field name="closeout_leftover_feed" string="Leftover Feed" readonly="status == 'closed'"/>
+                            <field name="current_count" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="closeout_batch_ids" string="Batches Sold" readonly="status == 'closed'">
+                        <list editable="bottom">
+                            <field name="date"/>
+                            <field name="animals_sold" string="Number of animals sold"/>
+                            <field name="price_per_animal"/>
+                            <field name="average_weight" string="Average weight per animal (lb)"/>
+                            <field name="currency_id" column_invisible="1"/>
+                        </list>
+                    </field>
+                    <field name="company_id" invisible="1"/>
+                    <field name="closeout_invoice_id" invisible="1"/>
+                </sheet>
             </form>
         </field>
     </record>
@@ -170,6 +235,8 @@
                 <field name="name"/>
                 <field name="farm_id"/>
                 <field name="species_id"/>
+                <filter name="active" string="Active" domain="[('status', '=', 'active')]"/>
+                <filter name="closed" string="Closed" domain="[('status', '=', 'closed')]"/>
                 <filter name="flocks" string="Flocks" domain="[('is_flock', '=', True)]"/>
                 <filter name="herds" string="Herds" domain="[('is_flock', '=', False)]"/>
                 <group>
@@ -184,6 +251,7 @@
         <field name="name">Herds and Flocks</field>
         <field name="res_model">mdv.agri.herd</field>
         <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
     </record>
 
     <!-- Animal -->

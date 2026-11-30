@@ -43,6 +43,7 @@ access_weather_log_user,weather.log user,model_mdv_agri_weather_log,group_agri_u
 access_weather_log_manager,weather.log manager,model_mdv_agri_weather_log,group_agri_manager,1,1,1,1
 access_herd_user,herd user,model_mdv_agri_herd,group_agri_user,1,1,1,0
 access_herd_manager,herd manager,model_mdv_agri_herd,group_agri_manager,1,1,1,1
+access_herd_closeout_batch_user,herd closeout batch user,model_mdv_agri_herd_closeout_batch,group_agri_user,1,1,1,1
 access_animal_user,animal user,model_mdv_agri_animal,group_agri_user,1,1,1,0
 access_animal_manager,animal manager,model_mdv_agri_animal,group_agri_manager,1,1,1,1
 access_breeding_user,breeding user,model_mdv_agri_breeding,group_agri_user,1,1,1,0

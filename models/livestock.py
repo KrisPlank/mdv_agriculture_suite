@@ -29,6 +29,8 @@ class AgriHerd(models.Model):
     herd_type = fields.Selection(HERD_TYPES, required=True, default='dairy')
     is_flock = fields.Boolean('Count by Head', help='Track the group by head count (poultry flocks, batches) '
                                                     'instead of individual animals.')
+    status = fields.Selection([('active', 'Active'), ('closed', 'Closed')], default='active', required=True,
+                              tracking=True, copy=False)
     shed = fields.Char('Shed / House')
     keeper_id = fields.Many2one('hr.employee', 'Keeper')
     placement_date = fields.Date('Placed On', help='Day the flock or batch was placed (day-old chicks).')
@@ -44,8 +46,20 @@ class AgriHerd(models.Model):
     ration_line_ids = fields.One2many('mdv.agri.feed.ration', 'herd_id', string='Daily Ration')
     cost_line_ids = fields.One2many('mdv.agri.cost.line', 'herd_id', string='Costs')
     analytic_account_id = fields.Many2one('account.analytic.account', check_company=True, copy=False)
+    closeout_date = fields.Date('Date', required=True, default=fields.Date.context_today, copy=False)
+    closeout_customer_id = fields.Many2one('res.partner', 'Customer', check_company=True, copy=False)
+    closeout_animals_sold = fields.Integer('Number of animals sold', compute='_compute_closeout_animals_sold',
+                                           store=True)
+    closeout_culls = fields.Integer('Number of culls', default=0, copy=False)
+    closeout_leftover_feed = fields.Float('Leftover Feed', default=0.0, copy=False,
+                                          help='Amount of leftover feed in pounds.')
+    closeout_batch_ids = fields.One2many('mdv.agri.herd.closeout.batch', 'herd_id', string='Batches Sold',
+                                         copy=False)
+    closeout_invoice_id = fields.Many2one('account.move', 'Closeout Invoice', readonly=True, copy=False)
+    closeout_mortality_id = fields.Many2one('mdv.agri.mortality', readonly=True, copy=False)
     mortality_count = fields.Integer(compute='_compute_counts', store=True)
     current_count = fields.Integer('Head Count', compute='_compute_counts', store=True)
+    batch_sold_count = fields.Integer(compute='_compute_counts', store=True)
     mortality_pct = fields.Float('Mortality (%)', compute='_compute_counts', store=True, digits=(5, 2))
     milk_7d = fields.Float('Milk Last 7 Days (L)', compute='_compute_kpis', digits=(16, 1))
     milk_7d_us_gal = fields.Float('Milk Last 7 Days (US gal)', compute='_compute_milk_us_gal', digits=(16, 2))
@@ -58,6 +72,18 @@ class AgriHerd(models.Model):
     feed_per_litre = fields.Float('Feed kg per Litre (30 days)', compute='_compute_kpis', digits=(16, 3))
     feed_per_us_gallon = fields.Float('Feed lb per US gal (30 days)', compute='_compute_feed_per_us_gallon', digits=(16, 3))
     notes = fields.Html()
+
+    def write(self, vals):
+        if any(herd.status == 'closed' for herd in self):
+            raise UserError(_('Closed herds and flocks are locked. Reset to draft before making changes.'))
+        if vals.get('status') == 'closed':
+            raise UserError(_('Use Close and Create Invoice to close out a flock.'))
+        return super().write(vals)
+
+    def unlink(self):
+        if any(herd.status == 'closed' for herd in self):
+            raise UserError(_('Closed herds and flocks cannot be deleted. Reset to draft first.'))
+        return super().unlink()
 
     @api.depends('milk_7d', 'milk_per_head_day')
     def _compute_milk_us_gal(self):
@@ -84,18 +110,26 @@ class AgriHerd(models.Model):
         for herd in self:
             herd.age_weeks = (today - herd.placement_date).days // 7 if herd.placement_date else 0
 
-    @api.depends('is_flock', 'initial_count', 'sold_count', 'mortality_ids.count', 'animal_ids.status')
+    @api.depends('is_flock', 'initial_count', 'sold_count', 'mortality_ids.count', 'animal_ids.status',
+                 'closeout_batch_ids.animals_sold')
     def _compute_counts(self):
         for herd in self:
             dead = sum(herd.mortality_ids.mapped('count'))
+            batch_sold = sum(herd.closeout_batch_ids.mapped('animals_sold'))
             herd.mortality_count = dead
+            herd.batch_sold_count = batch_sold
             if herd.is_flock:
-                herd.current_count = max(0, herd.initial_count - dead - herd.sold_count)
+                herd.current_count = max(0, herd.initial_count - dead - herd.sold_count - batch_sold)
                 herd.mortality_pct = dead / herd.initial_count * 100.0 if herd.initial_count else 0.0
             else:
                 herd.current_count = len(herd.animal_ids.filtered(lambda a: a.status == 'active'))
                 total = len(herd.animal_ids)
                 herd.mortality_pct = dead / total * 100.0 if total else 0.0
+
+    @api.depends('closeout_batch_ids.animals_sold')
+    def _compute_closeout_animals_sold(self):
+        for herd in self:
+            herd.closeout_animals_sold = sum(herd.closeout_batch_ids.mapped('animals_sold'))
 
     def _compute_kpis(self):
         today = fields.Date.context_today(self)
@@ -146,6 +180,116 @@ class AgriHerd(models.Model):
             logs |= new
         return logs
 
+    def action_open_closeout(self):
+        self.ensure_one()
+        if not self.is_flock:
+            raise UserError(_('Closeout is only available for records with Count by Head enabled.'))
+        if self.status != 'active':
+            raise UserError(_('Only active flocks can be closed out.'))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Flock Closeout'),
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(self.env.ref('mdv_agriculture_suite.view_agri_herd_closeout_form').id, 'form')],
+            'target': 'current',
+        }
+
+    def action_close_and_create_invoice(self):
+        self.ensure_one()
+        if not self.is_flock or self.status != 'active':
+            raise UserError(_('Only active flocks with Count by Head enabled can be closed out.'))
+        if self.closeout_invoice_id and self.closeout_invoice_id.state == 'posted':
+            raise UserError(_('Cancel the confirmed closeout invoice before creating another invoice.'))
+        if not self.closeout_customer_id:
+            raise UserError(_('Select the customer for this closeout.'))
+        batches = self.closeout_batch_ids
+        if not batches or any(batch.animals_sold <= 0 for batch in batches):
+            raise UserError(_('Add at least one batch with a positive number of animals sold.'))
+        if self.closeout_culls != self.current_count:
+            raise UserError(_('Number of culls must equal the remaining flock head count (%s).', self.current_count))
+
+        invoice_lines = []
+        for batch in batches:
+            product_name = '%s-%s' % (fields.Date.to_string(batch.date), self.name)
+            product_model = self.env['product.product'].sudo()
+            product = product_model.search([
+                ('name', '=', product_name), ('type', '=', 'service'),
+            ], limit=1)
+            if not product:
+                product = product_model.create({
+                    'name': product_name,
+                    'type': 'service',
+                    'sale_ok': True,
+                })
+            invoice_lines.append((0, 0, {
+                'product_id': product.id,
+                'name': _('%(product)s (Average weight: %(weight)s lb)',
+                          product=product_name, weight=batch.average_weight),
+                'quantity': batch.animals_sold,
+                'price_unit': batch.price_per_animal,
+            }))
+
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.closeout_customer_id.id,
+            'company_id': self.company_id.id,
+            'invoice_date': fields.Date.context_today(self),
+            'invoice_line_ids': invoice_lines,
+        })
+        if self.closeout_culls:
+            self.closeout_mortality_id = self.env['mdv.agri.mortality'].create({
+                'herd_id': self.id,
+                'date': self.closeout_date,
+                'count': self.closeout_culls,
+                'cause': 'culled',
+                'notes': _('Flock closeout culls.'),
+            })
+        super(AgriHerd, self).write({
+            'closeout_invoice_id': invoice.id,
+            'status': 'closed',
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move',
+            'res_id': invoice.id,
+            'view_mode': 'form',
+        }
+
+    def action_view_closeout_invoice(self):
+        self.ensure_one()
+        if not self.closeout_invoice_id:
+            raise UserError(_('There is no closeout invoice to display.'))
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move',
+            'res_id': self.closeout_invoice_id.id,
+            'view_mode': 'form',
+        }
+
+    @api.constrains('closeout_animals_sold', 'closeout_culls', 'closeout_leftover_feed')
+    def _check_closeout_values(self):
+        for herd in self:
+            if herd.closeout_animals_sold < 0 or herd.closeout_culls < 0 or herd.closeout_leftover_feed < 0:
+                raise ValidationError(_('Closeout counts and leftover feed cannot be negative.'))
+
+    def action_reset_closeout(self):
+        self.ensure_one()
+        if self.status != 'closed':
+            raise UserError(_('Only closed flocks can be reset to draft.'))
+        invoice_deleted = bool(self.closeout_invoice_id and self.closeout_invoice_id.state == 'draft')
+        if invoice_deleted:
+            self.closeout_invoice_id.unlink()
+        if self.closeout_mortality_id:
+            self.closeout_mortality_id._unlink_for_closeout_reset()
+        super(AgriHerd, self).write({'status': 'active'})
+        vals = {'closeout_mortality_id': False}
+        if invoice_deleted:
+            vals['closeout_invoice_id'] = False
+        self.write(vals)
+        return True
+
     def _open(self, model, title):
         return {'type': 'ir.actions.act_window', 'name': title, 'res_model': model, 'view_mode': 'list,form',
                 'domain': [('herd_id', '=', self.id)], 'context': {'default_herd_id': self.id}}
@@ -164,6 +308,52 @@ class AgriHerd(models.Model):
 
     def action_view_treatments(self):
         return self._open('mdv.agri.vet.treatment', _('Vet Treatments'))
+
+
+class AgriHerdCloseoutBatch(models.Model):
+    _name = 'mdv.agri.herd.closeout.batch'
+    _description = 'Flock Closeout Batch Sold'
+    _order = 'date, id'
+
+    herd_id = fields.Many2one('mdv.agri.herd', required=True, ondelete='cascade', index=True)
+    date = fields.Date(required=True, default=fields.Date.context_today)
+    animals_sold = fields.Integer('Number of animals sold', required=True, default=0)
+    price_per_animal = fields.Monetary(required=True, currency_field='currency_id')
+    average_weight = fields.Float('Average weight per animal (lb)', digits=(16, 2))
+    currency_id = fields.Many2one(related='herd_id.currency_id')
+
+    @api.constrains('animals_sold', 'price_per_animal', 'average_weight')
+    def _check_amounts(self):
+        for batch in self:
+            if batch.animals_sold < 0 or batch.price_per_animal < 0 or batch.average_weight < 0:
+                raise ValidationError(_('Batch quantities, price, and average weight cannot be negative.'))
+            herd = batch.herd_id
+            batch_sold = sum(herd.closeout_batch_ids.mapped('animals_sold'))
+            if herd.is_flock and herd.mortality_count + herd.sold_count + batch_sold > herd.initial_count:
+                raise ValidationError(_('Batch sales exceed the head count of %s.', herd.name))
+
+    def _check_herd_is_editable(self):
+        if any(batch.herd_id.status == 'closed' for batch in self):
+            raise UserError(_('Batches belonging to a closed flock cannot be changed.'))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        herd_ids = [vals.get('herd_id') or self.env.context.get('default_herd_id') for vals in vals_list]
+        if self.env['mdv.agri.herd'].browse(herd_ids).filtered(lambda herd: herd.status == 'closed'):
+            raise UserError(_('Batches belonging to a closed flock cannot be changed.'))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self._check_herd_is_editable()
+        if vals.get('herd_id'):
+            herd = self.env['mdv.agri.herd'].browse(vals['herd_id'])
+            if herd.status == 'closed':
+                raise UserError(_('Batches cannot be moved to a closed flock.'))
+        return super().write(vals)
+
+    def unlink(self):
+        self._check_herd_is_editable()
+        return super().unlink()
 
 
 class AgriFeedRation(models.Model):

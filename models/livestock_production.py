@@ -207,6 +207,21 @@ class AgriMortality(models.Model):
     ], required=True, default='unknown')
     notes = fields.Text()
 
+    def write(self, vals):
+        if self.filtered(lambda rec: rec.herd_id.status == 'closed'):
+            raise UserError(_('Mortality records for a closed flock cannot be changed.'))
+        if vals.get('herd_id') and self.env['mdv.agri.herd'].browse(vals['herd_id']).status == 'closed':
+            raise UserError(_('Mortality records cannot be moved to a closed flock.'))
+        return super().write(vals)
+
+    def unlink(self):
+        if self.filtered(lambda rec: rec.herd_id.status == 'closed'):
+            raise UserError(_('Mortality records for a closed flock cannot be deleted.'))
+        return super().unlink()
+
+    def _unlink_for_closeout_reset(self):
+        return super(AgriMortality, self).unlink()
+
     @api.constrains('count', 'animal_id')
     def _check_count(self):
         for rec in self:
@@ -215,11 +230,15 @@ class AgriMortality(models.Model):
             if rec.animal_id and rec.count != 1:
                 raise ValidationError(_('A mortality record for one animal counts one head.'))
             herd = rec.herd_id
-            if herd.is_flock and herd.mortality_count + herd.sold_count > herd.initial_count:
+            batch_sold = sum(herd.closeout_batch_ids.mapped('animals_sold'))
+            if herd.is_flock and herd.mortality_count + herd.sold_count + batch_sold > herd.initial_count:
                 raise ValidationError(_('Mortality exceeds the head count of %s.', rec.herd_id.name))
 
     @api.model_create_multi
     def create(self, vals_list):
+        herd_ids = [vals.get('herd_id') or self.env.context.get('default_herd_id') for vals in vals_list]
+        if self.env['mdv.agri.herd'].browse(herd_ids).filtered(lambda herd: herd.status == 'closed'):
+            raise UserError(_('Mortality records cannot be added to a closed flock.'))
         records = super().create(vals_list)
         for rec in records.filtered('animal_id'):
             rec.animal_id.status = 'culled' if rec.cause == 'culled' else 'dead'
