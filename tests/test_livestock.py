@@ -114,6 +114,13 @@ class TestLivestock(AgriCommon):
         self.assertEqual(self.flock.status, 'closed')
         self.assertEqual(self.flock.current_count, 0)
         self.assertEqual(self.flock.closeout_mortality_id.count, 20)
+        closeout_view = self.env.ref('mdv_agriculture_suite.view_agri_herd_closeout_form')
+        closeout_action = self.flock.action_open_closeout()
+        self.assertEqual(closeout_action['res_id'], self.flock.id)
+        self.assertEqual(closeout_action['views'], [(closeout_view.id, 'form')])
+        invoice_action = self.flock.action_view_closeout_invoice()
+        self.assertEqual(invoice_action['res_model'], 'account.move')
+        self.assertEqual(invoice_action['res_id'], invoice.id)
         with self.assertRaises(UserError):
             self.flock.closeout_batch_ids[0].write({'price_per_animal': 30.0})
         with self.assertRaises(UserError):

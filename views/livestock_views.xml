@@ -57,7 +57,7 @@
             <form>
                 <header>
                     <button name="action_record_daily_feed" type="object" string="Record Today's Feed" class="btn-primary" invisible="not ration_line_ids or status == 'closed'"/>
-                    <button name="action_open_closeout" type="object" string="Flock Closeout" class="btn-primary" invisible="not is_flock or status != 'active'"/>
+                    <button name="action_open_closeout" type="object" string="Flock Closeout" class="btn-primary" invisible="not is_flock"/>
                     <button name="action_create_analytic_account" type="object" string="Create Analytic Account" invisible="analytic_account_id or status == 'closed'" groups="analytic.group_analytic_accounting"/>
                     <field name="status" widget="statusbar" statusbar_visible="active,closed" readonly="1"/>
                 </header>
@@ -73,6 +73,9 @@
                         </button>
                         <button name="action_view_eggs" type="object" class="oe_stat_button" icon="fa-circle-o" invisible="not is_flock">
                             <field name="eggs_7d" widget="statinfo" string="Eggs 7d"/>
+                        </button>
+                        <button name="action_view_closeout_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o" invisible="not is_flock or not closeout_invoice_id">
+                            <span class="o_stat_text">Invoice</span>
                         </button>
                         <button name="action_view_feed" type="object" class="oe_stat_button" icon="fa-cutlery">
                             <field name="feed_cost" widget="statinfo" string="Feed Cost"/>
@@ -177,7 +180,7 @@
             <form string="Flock Closeout">
                 <header>
                     <button name="action_close_and_create_invoice" type="object" string="Close and Create Invoice" class="btn-primary" invisible="status != 'active'"/>
-                    <button name="action_reset_closeout" type="object" string="Reset to Draft" invisible="status != 'closed'"/>
+                    <button name="action_reset_closeout" type="object" string="Reset to Active" invisible="status != 'closed'"/>
                     <field name="status" widget="statusbar" statusbar_visible="active,closed" readonly="1"/>
                 </header>
                 <sheet>

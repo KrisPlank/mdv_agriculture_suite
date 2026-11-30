@@ -184,8 +184,6 @@ class AgriHerd(models.Model):
         self.ensure_one()
         if not self.is_flock:
             raise UserError(_('Closeout is only available for records with Count by Head enabled.'))
-        if self.status != 'active':
-            raise UserError(_('Only active flocks can be closed out.'))
         return {
             'type': 'ir.actions.act_window',
             'name': _('Flock Closeout'),

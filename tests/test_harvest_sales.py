@@ -1,6 +1,7 @@
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, tagged
 
+from .. import uninstall_hook
 from .common import AgriCommon
 
 
@@ -19,6 +20,15 @@ class TestHarvestSales(AgriCommon):
         self.assertEqual(self.harvest.product_id, self.grain)
         self.assertEqual(self.harvest.location_dest_id, self.stock_loc)
         self.assertAlmostEqual(self.harvest.yield_per_ha, 5200)
+
+    def test_uninstall_hook_removes_only_unchanged_default_grades(self):
+        grade_model = self.env['mdv.agri.quality.grade']
+        custom_grade = grade_model.create({'name': 'Special Grade', 'code': 'SPECIAL'})
+
+        uninstall_hook(self.env)
+
+        self.assertFalse(grade_model.search([('code', 'in', ['A', 'B', 'C'])]))
+        self.assertTrue(custom_grade.exists())
 
     def test_validate_creates_traceable_lot(self):
         self.harvest.action_validate()
