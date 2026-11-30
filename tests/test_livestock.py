@@ -41,6 +41,15 @@ class TestLivestock(AgriCommon):
         self.assertEqual(self.flock.status, 'active')
         with self.assertRaises(UserError):
             self.herd.action_open_closeout()
+        herd_action = self.env.ref('mdv_agriculture_suite.action_agri_herd')
+        herd_form = self.env.ref('mdv_agriculture_suite.view_agri_herd_form')
+        closeout_form = self.env.ref('mdv_agriculture_suite.view_agri_herd_closeout_form')
+        self.assertEqual(herd_action.view_id, herd_form)
+        self.assertLess(herd_form.priority, closeout_form.priority)
+        self.assertEqual(
+            herd_action.view_ids.filtered(lambda view: view.view_mode == 'form').view_id,
+            herd_form,
+        )
         action = self.flock.action_open_closeout()
         self.assertEqual(action['res_model'], 'mdv.agri.herd')
         self.assertEqual(action['res_id'], self.flock.id)
