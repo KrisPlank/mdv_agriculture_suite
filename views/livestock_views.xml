@@ -99,7 +99,6 @@
                             <field name="age_weeks" invisible="not is_flock"/>
                             <field name="initial_count" invisible="not is_flock" readonly="status == 'closed'"/>
                             <field name="sold_count" invisible="not is_flock" readonly="status == 'closed'"/>
-                            <field name="batch_sold_count" string="Batches Sold" invisible="not is_flock" readonly="1"/>
                             <field name="current_count"/>
                             <field name="mortality_count"/>
                             <field name="mortality_pct"/>
@@ -145,17 +144,6 @@
                                     <field name="product_id"/>
                                     <field name="qty_per_head"/>
                                     <field name="uom_id"/>
-                                </list>
-                            </field>
-                        </page>
-                        <page string="Batches Sold" name="batches_sold" invisible="not is_flock">
-                            <field name="closeout_batch_ids" readonly="status == 'closed'">
-                                <list editable="bottom">
-                                    <field name="date"/>
-                                    <field name="animals_sold" string="Number of animals sold"/>
-                                    <field name="price_per_animal"/>
-                                    <field name="average_weight" string="Average weight per animal (lb)"/>
-                                    <field name="currency_id" column_invisible="1"/>
                                 </list>
                             </field>
                         </page>

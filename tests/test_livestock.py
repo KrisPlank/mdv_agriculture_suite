@@ -44,6 +44,8 @@ class TestLivestock(AgriCommon):
         action = self.flock.action_open_closeout()
         self.assertEqual(action['res_model'], 'mdv.agri.herd')
         self.assertEqual(action['res_id'], self.flock.id)
+        closeout_view = self.env.ref('mdv_agriculture_suite.view_agri_herd_closeout_form')
+        self.assertEqual(action['views'], [(closeout_view.id, 'form')])
 
     def test_batch_sales_update_flock_head_count(self):
         batch = self.env['mdv.agri.herd.closeout.batch'].create({
