@@ -5,8 +5,10 @@ from odoo.exceptions import UserError
 class AgriBirthWizard(models.TransientModel):
     _name = 'mdv.agri.birth.wizard'
     _description = 'Register Birth'
+    _inherit = ['mdv.agri.unit.mixin']
 
     breeding_id = fields.Many2one('mdv.agri.breeding', required=True)
+    company_id = fields.Many2one(related='breeding_id.company_id')
     dam_id = fields.Many2one(related='breeding_id.animal_id')
     birth_date = fields.Date(required=True, default=fields.Date.context_today)
     line_ids = fields.One2many('mdv.agri.birth.wizard.line', 'wizard_id', string='Offspring')
@@ -31,3 +33,13 @@ class AgriBirthWizardLine(models.TransientModel):
     name = fields.Char()
     sex = fields.Selection([('female', 'Female'), ('male', 'Male')], required=True, default='female')
     weight_kg = fields.Float('Birth Weight (kg)')
+    weight_lb = fields.Float('Birth Weight (lb)', compute='_compute_weight_lb', inverse='_inverse_weight_lb')
+
+    @api.depends('weight_kg')
+    def _compute_weight_lb(self):
+        for line in self:
+            line.weight_lb = line.weight_kg * 2.2046226218
+
+    def _inverse_weight_lb(self):
+        for line in self:
+            line.weight_kg = line.weight_lb / 2.2046226218

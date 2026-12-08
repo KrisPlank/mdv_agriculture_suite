@@ -284,8 +284,7 @@
                 <field name="age_months" optional="show"/>
                 <field name="herd_id"/>
                 <field name="mdv_agri_imperial_units" column_invisible="1"/>
-                <field name="weight_kg" optional="show" invisible="mdv_agri_imperial_units"/>
-                <field name="weight_lb" string="Weight (lb)" optional="show" invisible="not mdv_agri_imperial_units"/>
+                <field name="weight_display" optional="show"/>
                 <field name="lactation_status" optional="show"/>
                 <field name="reproductive_status" optional="show"/>
                 <field name="expected_birth_date" optional="show"/>
@@ -405,11 +404,10 @@
                             <field name="weight_log_ids">
                                 <list editable="bottom">
                                     <field name="date"/>
-                                    <field name="mdv_agri_imperial_units" column_invisible="1"/>
-                                    <field name="weight_kg" invisible="mdv_agri_imperial_units"/>
-                                    <field name="weight_lb" string="Weight (lb)" invisible="not mdv_agri_imperial_units"/>
-                                    <field name="daily_gain_kg" invisible="mdv_agri_imperial_units"/>
-                                    <field name="daily_gain_lb" string="Daily Gain (lb)" invisible="not mdv_agri_imperial_units"/>
+                                    <field name="weight_kg" column_invisible="parent.mdv_agri_imperial_units"/>
+                                    <field name="weight_lb" string="Weight (lb)" column_invisible="not parent.mdv_agri_imperial_units"/>
+                                    <field name="daily_gain_kg" column_invisible="parent.mdv_agri_imperial_units"/>
+                                    <field name="daily_gain_lb" string="Daily Gain (lb)" column_invisible="not parent.mdv_agri_imperial_units"/>
                                 </list>
                             </field>
                         </page>
@@ -559,12 +557,14 @@
                     <field name="dam_id"/>
                     <field name="birth_date"/>
                 </group>
+                <field name="mdv_agri_imperial_units" invisible="1"/>
                 <field name="line_ids">
                     <list editable="bottom">
                         <field name="tag"/>
                         <field name="name"/>
                         <field name="sex"/>
-                        <field name="weight_kg"/>
+                        <field name="weight_kg" column_invisible="parent.mdv_agri_imperial_units"/>
+                        <field name="weight_lb" column_invisible="not parent.mdv_agri_imperial_units"/>
                     </list>
                 </field>
                 <footer>

@@ -400,6 +400,7 @@ class AgriAnimal(models.Model):
     weight_log_ids = fields.One2many('mdv.agri.animal.weight', 'animal_id', string='Weights')
     weight_kg = fields.Float('Weight (kg)', compute='_compute_weight', store=True, digits=(16, 1))
     weight_lb = fields.Float('Weight (lb)', compute='_compute_weight_lb', digits=(16, 1))
+    weight_display = fields.Char('Weight', compute='_compute_weight_display')
     breeding_ids = fields.One2many('mdv.agri.breeding', 'animal_id', string='Breeding')
     treatment_ids = fields.One2many('mdv.agri.vet.treatment', 'animal_id', string='Vet Treatments')
     milk_log_ids = fields.One2many('mdv.agri.milk.log', 'animal_id', string='Milk')
@@ -450,6 +451,14 @@ class AgriAnimal(models.Model):
     def _compute_weight_lb(self):
         for animal in self:
             animal.weight_lb = animal.weight_kg * 2.2046226218
+
+    @api.depends('weight_kg', 'company_id.mdv_agri_imperial_units')
+    def _compute_weight_display(self):
+        for animal in self:
+            if animal.company_id.mdv_agri_imperial_units:
+                animal.weight_display = '%.1f lb' % (animal.weight_kg * 2.2046226218)
+            else:
+                animal.weight_display = '%.1f kg' % animal.weight_kg
 
     @api.depends('breeding_ids.state', 'breeding_ids.expected_birth_date')
     def _compute_reproduction(self):

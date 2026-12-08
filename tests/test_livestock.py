@@ -189,12 +189,13 @@ class TestLivestock(AgriCommon):
             self.env['mdv.agri.breeding'].create({'animal_id': self.bull.id})
 
     def test_register_birth(self):
+        self.company.mdv_agri_imperial_units = True
         breeding = self.env['mdv.agri.breeding'].create({'animal_id': self.cow2.id, 'sire_id': self.bull.id,
                                                          'date': self.today - timedelta(days=280)})
         breeding.action_confirm_pregnant()
         action = breeding.action_register_birth()
         wizard = self.env['mdv.agri.birth.wizard'].with_context(action['context']).create({
-            'line_ids': [Command.create({'tag': 'T-301', 'sex': 'female', 'weight_kg': 40})]})
+            'line_ids': [Command.create({'tag': 'T-301', 'sex': 'female', 'weight_lb': 40 * 2.2046226218})]})
         wizard.action_register()
         calf = self.env['mdv.agri.animal'].search([('tag', '=', 'T-301')])
         self.assertEqual(calf.dam_id, self.cow2)
@@ -386,6 +387,12 @@ class TestLivestock(AgriCommon):
         self.assertAlmostEqual(weight.weight_lb, 1102.31, places=2)
         weight.weight_lb = 220.46226218
         self.assertAlmostEqual(weight.weight_kg, 100.0, places=2)
+
+    def test_animal_weight_display_uses_company_units(self):
+        self.cow.weight_log_ids = [Command.create({'date': self.today, 'weight_kg': 100.0})]
+        self.assertEqual(self.cow.weight_display, '100.0 kg')
+        self.company.mdv_agri_imperial_units = True
+        self.assertEqual(self.cow.weight_display, '220.5 lb')
 
     def test_milk_volume_conversion(self):
         log = self.env['mdv.agri.milk.log'].create({
