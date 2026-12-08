@@ -48,6 +48,8 @@ access_animal_user,animal user,model_mdv_agri_animal,group_agri_user,1,1,1,0
 access_animal_manager,animal manager,model_mdv_agri_animal,group_agri_manager,1,1,1,1
 access_breeding_user,breeding user,model_mdv_agri_breeding,group_agri_user,1,1,1,0
 access_breeding_manager,breeding manager,model_mdv_agri_breeding,group_agri_manager,1,1,1,1
+access_lambing_report_user,lambing report user,model_mdv_agri_lambing_report,group_agri_user,1,0,0,0
+access_lambing_report_manager,lambing report manager,model_mdv_agri_lambing_report,group_agri_manager,1,0,0,0
 access_vet_treatment_user,vet.treatment user,model_mdv_agri_vet_treatment,group_agri_user,1,1,1,0
 access_vet_treatment_manager,vet.treatment manager,model_mdv_agri_vet_treatment,group_agri_manager,1,1,1,1
 access_milk_log_user,milk.log user,model_mdv_agri_milk_log,group_agri_user,1,1,1,0

@@ -291,6 +291,12 @@
     <menuitem id="menu_agri_report_costs" name="Farm Costs" parent="menu_agri_reporting" action="action_agri_cost_line" sequence="2"/>
     <menuitem id="menu_agri_report_yield" name="Yield Analysis" parent="menu_agri_reporting" action="action_agri_yield_analysis" sequence="3"/>
     <menuitem id="menu_agri_report_harvest" name="Harvest Analysis" parent="menu_agri_reporting" action="action_agri_harvest_analysis" sequence="4"/>
+    <menuitem id="menu_agri_report_livestock_analysis" name="Livestock Analysis" parent="menu_agri_reporting" sequence="5"/>
+    <menuitem id="menu_agri_report_small_ruminant" name="Sheep and Goats" parent="menu_agri_report_livestock_analysis" sequence="1"/>
+    <menuitem id="menu_agri_report_lambing" name="Lambing" parent="menu_agri_report_small_ruminant" action="action_agri_lambing_analysis" sequence="1"/>
+    <menuitem id="menu_agri_report_animal_health" name="Animal Health" parent="menu_agri_report_small_ruminant" action="action_agri_animal_health_analysis" sequence="2"/>
+    <menuitem id="menu_agri_report_milk_production" name="Milk Production" parent="menu_agri_report_small_ruminant" action="action_agri_small_ruminant_milk_analysis" sequence="3"/>
+    <menuitem id="menu_agri_report_feed_costs" name="Feed Costs" parent="menu_agri_report_small_ruminant" action="action_agri_small_ruminant_feed_cost_analysis" sequence="4"/>
 
     <menuitem id="menu_agri_config" name="Configuration" parent="menu_agri_root" sequence="90" groups="group_agri_manager"/>
     <menuitem id="menu_agri_settings" name="Settings" parent="menu_agri_config" action="action_agri_settings" sequence="1"/>

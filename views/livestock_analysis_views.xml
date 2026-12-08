@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_agri_lambing_analysis_list" model="ir.ui.view">
+        <field name="name">mdv.agri.lambing.analysis.list</field>
+        <field name="model">mdv.agri.lambing.report</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="birth_date" string="Delivery Date"/>
+                <field name="breeding_id"/>
+                <field name="offspring_id"/>
+                <field name="dam_id"/>
+                <field name="breed_id"/>
+                <field name="sire_id"/>
+                <field name="herd_id"/>
+                <field name="kid_count" sum="Kids Born"/>
+                <field name="birth_weight_kg" avg="Average Birth Weight"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_agri_lambing_analysis_graph" model="ir.ui.view">
+        <field name="name">mdv.agri.lambing.analysis.graph</field>
+        <field name="model">mdv.agri.lambing.report</field>
+        <field name="arch" type="xml">
+            <graph string="Lambing" type="bar" sample="1">
+                <field name="dam_id"/>
+                <field name="kid_count" type="measure"/>
+                <field name="birth_weight_kg" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_agri_lambing_analysis_pivot" model="ir.ui.view">
+        <field name="name">mdv.agri.lambing.analysis.pivot</field>
+        <field name="model">mdv.agri.lambing.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Lambing" sample="1">
+                <field name="dam_id" type="row"/>
+                <field name="breeding_id" type="row"/>
+                <field name="birth_date" interval="month" type="col"/>
+                <field name="kid_count" type="measure"/>
+                <field name="birth_weight_kg" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_agri_lambing_analysis_search" model="ir.ui.view">
+        <field name="name">mdv.agri.lambing.analysis.search</field>
+        <field name="model">mdv.agri.lambing.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="dam_id"/>
+                <field name="sire_id"/>
+                <field name="breed_id"/>
+                <field name="herd_id"/>
+                <field name="breeding_id"/>
+                <field name="birth_date" date="birth_date" string="Delivery Date"/>
+                <group>
+                    <filter name="group_dam" string="Dam" context="{'group_by': 'dam_id'}"/>
+                    <filter name="group_delivery" string="Delivery" context="{'group_by': 'breeding_id'}"/>
+                    <filter name="group_sire" string="Sire" context="{'group_by': 'sire_id'}"/>
+                    <filter name="group_breed" string="Breed" context="{'group_by': 'breed_id'}"/>
+                    <filter name="group_herd" string="Herd" context="{'group_by': 'herd_id'}"/>
+                    <filter name="group_delivery_month" string="Delivery Month" context="{'group_by': 'birth_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_agri_lambing_analysis" model="ir.actions.act_window">
+        <field name="name">Lambing</field>
+        <field name="res_model">mdv.agri.lambing.report</field>
+        <field name="domain">[('herd_id.herd_type', '=', 'small_ruminant')]</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="search_view_id" ref="view_agri_lambing_analysis_search"/>
+    </record>
+    <record id="action_agri_lambing_analysis_graph" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_agri_lambing_analysis_graph"/>
+        <field name="act_window_id" ref="action_agri_lambing_analysis"/>
+    </record>
+    <record id="action_agri_lambing_analysis_pivot" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_agri_lambing_analysis_pivot"/>
+        <field name="act_window_id" ref="action_agri_lambing_analysis"/>
+    </record>
+    <record id="action_agri_lambing_analysis_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_agri_lambing_analysis_list"/>
+        <field name="act_window_id" ref="action_agri_lambing_analysis"/>
+    </record>
+
+    <record id="view_agri_animal_health_analysis_list" model="ir.ui.view">
+        <field name="name">mdv.agri.animal.health.analysis.list</field>
+        <field name="model">mdv.agri.cost.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="animal_id"/>
+                <field name="animal_breed_id" string="Breed"/>
+                <field name="animal_dam_id" string="Dam"/>
+                <field name="animal_sire_id" string="Sire"/>
+                <field name="herd_id"/>
+                <field name="name"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_agri_animal_health_analysis_graph" model="ir.ui.view">
+        <field name="name">mdv.agri.animal.health.analysis.graph</field>
+        <field name="model">mdv.agri.cost.line</field>
+        <field name="arch" type="xml">
+            <graph string="Animal Health" type="bar" sample="1">
+                <field name="animal_id"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_agri_animal_health_analysis_pivot" model="ir.ui.view">
+        <field name="name">mdv.agri.animal.health.analysis.pivot</field>
+        <field name="model">mdv.agri.cost.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Animal Health" sample="1">
+                <field name="animal_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_agri_animal_health_analysis_search" model="ir.ui.view">
+        <field name="name">mdv.agri.animal.health.analysis.search</field>
+        <field name="model">mdv.agri.cost.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="animal_id"/>
+                <field name="animal_breed_id" string="Breed"/>
+                <field name="animal_dam_id" string="Dam"/>
+                <field name="animal_sire_id" string="Sire"/>
+                <field name="herd_id"/>
+                <field name="date" date="date"/>
+                <group>
+                    <filter name="group_animal" string="Animal" context="{'group_by': 'animal_id'}"/>
+                    <filter name="group_breed" string="Breed" context="{'group_by': 'animal_breed_id'}"/>
+                    <filter name="group_dam" string="Dam" context="{'group_by': 'animal_dam_id'}"/>
+                    <filter name="group_sire" string="Sire" context="{'group_by': 'animal_sire_id'}"/>
+                    <filter name="group_herd" string="Herd" context="{'group_by': 'herd_id'}"/>
+                    <filter name="group_date" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_agri_animal_health_analysis" model="ir.actions.act_window">
+        <field name="name">Animal Health</field>
+        <field name="res_model">mdv.agri.cost.line</field>
+        <field name="domain">[('cost_type', '=', 'vet'), ('animal_id', '!=', False), ('herd_id.herd_type', '=', 'small_ruminant')]</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="search_view_id" ref="view_agri_animal_health_analysis_search"/>
+    </record>
+    <record id="action_agri_animal_health_analysis_graph" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_agri_animal_health_analysis_graph"/>
+        <field name="act_window_id" ref="action_agri_animal_health_analysis"/>
+    </record>
+    <record id="action_agri_animal_health_analysis_pivot" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_agri_animal_health_analysis_pivot"/>
+        <field name="act_window_id" ref="action_agri_animal_health_analysis"/>
+    </record>
+    <record id="action_agri_animal_health_analysis_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_agri_animal_health_analysis_list"/>
+        <field name="act_window_id" ref="action_agri_animal_health_analysis"/>
+    </record>
+
+    <record id="view_agri_small_ruminant_milk_analysis_search" model="ir.ui.view">
+        <field name="name">mdv.agri.small.ruminant.milk.analysis.search</field>
+        <field name="model">mdv.agri.milk.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="animal_id"/>
+                <field name="animal_breed_id" string="Breed"/>
+                <field name="animal_dam_id" string="Dam"/>
+                <field name="animal_sire_id" string="Sire"/>
+                <field name="herd_id"/>
+                <field name="date" date="date"/>
+                <filter name="not_discarded" string="Usable Milk" domain="[('discarded', '=', False)]"/>
+                <group>
+                    <filter name="group_animal" string="Animal" context="{'group_by': 'animal_id'}"/>
+                    <filter name="group_breed" string="Breed" context="{'group_by': 'animal_breed_id'}"/>
+                    <filter name="group_dam" string="Dam" context="{'group_by': 'animal_dam_id'}"/>
+                    <filter name="group_sire" string="Sire" context="{'group_by': 'animal_sire_id'}"/>
+                    <filter name="group_herd" string="Herd" context="{'group_by': 'herd_id'}"/>
+                    <filter name="group_date" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_agri_small_ruminant_milk_analysis" model="ir.actions.act_window">
+        <field name="name">Milk Production</field>
+        <field name="res_model">mdv.agri.milk.log</field>
+        <field name="domain">[('animal_id', '!=', False), ('discarded', '=', False), ('herd_id.herd_type', '=', 'small_ruminant')]</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="search_view_id" ref="view_agri_small_ruminant_milk_analysis_search"/>
+    </record>
+    <record id="action_agri_small_ruminant_milk_analysis_graph" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_agri_milk_log_graph"/>
+        <field name="act_window_id" ref="action_agri_small_ruminant_milk_analysis"/>
+    </record>
+    <record id="action_agri_small_ruminant_milk_analysis_pivot" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_agri_milk_log_pivot"/>
+        <field name="act_window_id" ref="action_agri_small_ruminant_milk_analysis"/>
+    </record>
+    <record id="action_agri_small_ruminant_milk_analysis_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_agri_milk_log_list"/>
+        <field name="act_window_id" ref="action_agri_small_ruminant_milk_analysis"/>
+    </record>
+
+    <record id="view_agri_small_ruminant_feed_cost_analysis_list" model="ir.ui.view">
+        <field name="name">mdv.agri.small.ruminant.feed.cost.analysis.list</field>
+        <field name="model">mdv.agri.cost.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="herd_id"/>
+                <field name="farm_id"/>
+                <field name="name"/>
+                <field name="quantity"/>
+                <field name="unit_label"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_agri_small_ruminant_feed_cost_analysis_graph" model="ir.ui.view">
+        <field name="name">mdv.agri.small.ruminant.feed.cost.analysis.graph</field>
+        <field name="model">mdv.agri.cost.line</field>
+        <field name="arch" type="xml">
+            <graph string="Feed Costs" type="bar" sample="1">
+                <field name="herd_id"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_agri_small_ruminant_feed_cost_analysis_pivot" model="ir.ui.view">
+        <field name="name">mdv.agri.small.ruminant.feed.cost.analysis.pivot</field>
+        <field name="model">mdv.agri.cost.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Feed Costs" sample="1">
+                <field name="herd_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_agri_small_ruminant_feed_cost_analysis_search" model="ir.ui.view">
+        <field name="name">mdv.agri.small.ruminant.feed.cost.analysis.search</field>
+        <field name="model">mdv.agri.cost.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="herd_id"/>
+                <field name="farm_id"/>
+                <field name="date" date="date"/>
+                <group>
+                    <filter name="group_herd" string="Herd" context="{'group_by': 'herd_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_date" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_agri_small_ruminant_feed_cost_analysis" model="ir.actions.act_window">
+        <field name="name">Feed Costs</field>
+        <field name="res_model">mdv.agri.cost.line</field>
+        <field name="domain">[('cost_type', '=', 'feed'), ('herd_id.herd_type', '=', 'small_ruminant')]</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="search_view_id" ref="view_agri_small_ruminant_feed_cost_analysis_search"/>
+    </record>
+    <record id="action_agri_small_ruminant_feed_cost_analysis_graph" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_agri_small_ruminant_feed_cost_analysis_graph"/>
+        <field name="act_window_id" ref="action_agri_small_ruminant_feed_cost_analysis"/>
+    </record>
+    <record id="action_agri_small_ruminant_feed_cost_analysis_pivot" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_agri_small_ruminant_feed_cost_analysis_pivot"/>
+        <field name="act_window_id" ref="action_agri_small_ruminant_feed_cost_analysis"/>
+    </record>
+    <record id="action_agri_small_ruminant_feed_cost_analysis_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_agri_small_ruminant_feed_cost_analysis_list"/>
+        <field name="act_window_id" ref="action_agri_small_ruminant_feed_cost_analysis"/>
+    </record>
+</odoo>

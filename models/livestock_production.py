@@ -16,6 +16,9 @@ class AgriMilkLog(models.Model):
                                required=True, default='am')
     animal_id = fields.Many2one('mdv.agri.animal', ondelete='cascade', index=True, check_company=True,
                                 domain="[('sex', '=', 'female'), ('status', '=', 'active')]")
+    animal_breed_id = fields.Many2one(related='animal_id.breed_id', store=True, readonly=True)
+    animal_dam_id = fields.Many2one(related='animal_id.dam_id', store=True, readonly=True)
+    animal_sire_id = fields.Many2one(related='animal_id.sire_id', store=True, readonly=True)
     herd_id = fields.Many2one('mdv.agri.herd', compute='_compute_herd_id', store=True, readonly=False,
                               index=True, check_company=True)
     farm_id = fields.Many2one(related='herd_id.farm_id', store=True)

@@ -207,6 +207,56 @@ class TestLivestock(AgriCommon):
         self.assertEqual(self.cow2.reproductive_status, 'open')
         self.assertIn(calf, self.cow2.offspring_ids)
 
+    def test_lambing_analysis_metrics(self):
+        goat_species = self.env.ref('mdv_agriculture_suite.species_goat')
+        goat_herd = self.env['mdv.agri.herd'].create({
+            'name': 'Test Goat Herd', 'farm_id': self.farm.id, 'species_id': goat_species.id,
+            'herd_type': 'small_ruminant',
+        })
+        dams = self.env['mdv.agri.animal'].create([
+            {'tag': 'G-DAM-1', 'name': 'Test Doe 1', 'species_id': goat_species.id,
+             'sex': 'female', 'herd_id': goat_herd.id},
+            {'tag': 'G-DAM-2', 'name': 'Test Doe 2', 'species_id': goat_species.id,
+             'sex': 'female', 'herd_id': goat_herd.id},
+        ])
+        sire = self.env['mdv.agri.animal'].create({
+            'tag': 'G-SIRE', 'name': 'Test Buck', 'species_id': goat_species.id,
+            'sex': 'male', 'herd_id': goat_herd.id,
+        })
+        triplet_breeding = self.env['mdv.agri.breeding'].create({
+            'animal_id': dams[0].id, 'sire_id': sire.id, 'date': self.today - timedelta(days=300),
+        })
+        triplet_breeding._register_birth(self.today - timedelta(days=150), [
+            {'tag': 'G-KID-1', 'sex': 'female', 'weight_kg': 2.0},
+            {'tag': 'G-KID-2', 'sex': 'male', 'weight_kg': 3.0},
+            {'tag': 'G-KID-3', 'sex': 'female', 'weight_kg': 4.0},
+        ])
+        quadruplet_breeding = self.env['mdv.agri.breeding'].create({
+            'animal_id': dams[1].id, 'sire_id': sire.id, 'date': self.today - timedelta(days=150),
+        })
+        quadruplet_breeding._register_birth(self.today, [
+            {'tag': 'G-KID-4', 'sex': 'female', 'weight_kg': 2.0},
+            {'tag': 'G-KID-5', 'sex': 'male', 'weight_kg': 3.0},
+            {'tag': 'G-KID-6', 'sex': 'female', 'weight_kg': 4.0},
+            {'tag': 'G-KID-7', 'sex': 'male', 'weight_kg': 5.0},
+        ])
+
+        self.env.flush_all()
+        report_lines = self.env['mdv.agri.lambing.report'].search([
+            ('breeding_id', 'in', (triplet_breeding | quadruplet_breeding).ids),
+        ])
+        self.assertEqual(len(report_lines), 7)
+        self.assertEqual(set(report_lines.mapped('sire_id').ids), {sire.id})
+        self.assertEqual(set(report_lines.mapped('herd_id').ids), {goat_herd.id})
+        triplet_lines = report_lines.filtered(lambda line: line.breeding_id == triplet_breeding)
+        quadruplet_lines = report_lines.filtered(lambda line: line.breeding_id == quadruplet_breeding)
+        self.assertEqual(sum(triplet_lines.mapped('kid_count')), 3)
+        self.assertEqual(sum(quadruplet_lines.mapped('kid_count')), 4)
+        self.assertAlmostEqual(sum(triplet_lines.mapped('birth_weight_kg')) / len(triplet_lines), 3.0)
+        self.assertAlmostEqual(sum(quadruplet_lines.mapped('birth_weight_kg')) / len(quadruplet_lines), 3.5)
+        self.assertEqual(set(triplet_lines.mapped('dam_id').ids), {dams[0].id})
+        self.assertEqual(set(quadruplet_lines.mapped('dam_id').ids), {dams[1].id})
+
     def test_semen_straw_is_consumed(self):
         straw = self.env['product.product'].create({'name': 'Straw', 'type': 'consu', 'is_storable': True})
         self.env['stock.quant']._update_available_quantity(straw, self.stock_loc, 3)

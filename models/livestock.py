@@ -601,6 +601,7 @@ class AgriBreeding(models.Model):
             check_days = 7 if rec.animal_id.species_id.kind == 'poultry' else 35
             rec.pregnancy_check_date = rec.date + timedelta(days=check_days) if rec.date else False
 
+    @api.depends('offspring_ids')
     def _compute_offspring_count(self):
         for rec in self:
             rec.offspring_count = len(rec.offspring_ids)

@@ -21,4 +21,5 @@ from . import sale
 from . import maintenance
 from . import dashboard
 from . import cost_report
+from . import livestock_report
 from . import demo
