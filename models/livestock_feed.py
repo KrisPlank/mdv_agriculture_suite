@@ -2,7 +2,6 @@ from collections import defaultdict
 
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import float_is_zero
 
 
 class AgriFeedPurchase(models.Model):
@@ -101,20 +100,6 @@ class AgriFeedPurchase(models.Model):
         })
 
         stock_mixin = self.env['mdv.agri.stock.mixin']
-        quant_model = self.env['stock.quant'].sudo()
-        for group in stock_groups.values():
-            product = group['product']
-            location = group['location']
-            company = group['company']
-            previous_quantity = quant_model._get_available_quantity(product, location)
-            origin = _('Feed inventory replaced by invoice %(invoice)s', invoice=self.invoice_number)
-            if not float_is_zero(previous_quantity, precision_rounding=product.uom_id.rounding):
-                if previous_quantity > 0:
-                    stock_mixin._agri_consume(
-                        [(product, previous_quantity, product.uom_id)], location, company, origin)
-                else:
-                    stock_mixin._agri_receive(product, -previous_quantity, product.uom_id, location, company, origin)
-
         for total_cost, total_quantity, product, company in price_totals.values():
             product.with_company(company).sudo().standard_price = total_cost / total_quantity
 

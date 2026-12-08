@@ -103,3 +103,101 @@ class AgriAnimalHealthReport(models.Model):
                     WHERE herd.herd_type = 'small_ruminant'
                 ) events
             )""" % self._table)
+
+
+class AgriBroilerReport(models.Model):
+    _name = 'mdv.agri.broiler.report'
+    _description = 'Broiler Flock Analysis'
+    _auto = False
+    _order = 'placement_date desc, herd_id'
+
+    herd_id = fields.Many2one('mdv.agri.herd', readonly=True)
+    farm_id = fields.Many2one('mdv.agri.farm', readonly=True)
+    company_id = fields.Many2one('res.company', readonly=True)
+    currency_id = fields.Many2one('res.currency', readonly=True)
+    status = fields.Selection([('active', 'Active'), ('closed', 'Closed')], readonly=True)
+    placement_date = fields.Date(readonly=True)
+    closeout_date = fields.Date(readonly=True)
+    initial_count = fields.Integer('Chicks Placed', readonly=True, aggregator='sum')
+    mortality_count = fields.Integer('Mortality (including culls)', readonly=True, aggregator='sum')
+    sold_count = fields.Integer('Birds Sold', readonly=True, aggregator='sum')
+    price_per_bird = fields.Monetary('Average Price per Bird', currency_field='currency_id', readonly=True,
+                                     aggregator='avg')
+    average_weight_lb = fields.Float('Average Weight per Bird (lb)', readonly=True, aggregator='avg', digits=(16, 2))
+    income = fields.Monetary('Income', currency_field='currency_id', readonly=True, aggregator='sum')
+    feed_consumed_lb = fields.Float('Feed Consumed (lb)', readonly=True, aggregator='sum', digits=(16, 2))
+    feed_cost = fields.Monetary('Feed Cost', currency_field='currency_id', readonly=True, aggregator='sum')
+    vet_cost = fields.Monetary('Vet Cost', currency_field='currency_id', readonly=True, aggregator='sum')
+    cull_live_weight_lb = fields.Float('Estimated Cull Weight (lb)', readonly=True, aggregator='sum', digits=(16, 2))
+    live_weight_gained_lb = fields.Float('Live Weight Gained (lb)', readonly=True, aggregator='sum', digits=(16, 2))
+    feed_conversion_rate = fields.Float('Feed Conversion Rate', readonly=True, aggregator='avg', digits=(16, 3))
+
+    def init(self):
+        tools.drop_view_if_exists(self.env.cr, self._table)
+        self.env.cr.execute("""
+            CREATE OR REPLACE VIEW %s AS (
+                WITH sales AS (
+                    SELECT herd_id,
+                           SUM(animals_sold) AS sold_count,
+                           SUM(animals_sold * price_per_animal) AS income,
+                           SUM(animals_sold * average_weight) AS sold_live_weight_lb,
+                           SUM(animals_sold * price_per_animal) / NULLIF(SUM(animals_sold), 0)
+                               AS price_per_bird,
+                           SUM(animals_sold * average_weight) / NULLIF(SUM(animals_sold), 0)
+                               AS average_weight_lb
+                    FROM mdv_agri_herd_closeout_batch
+                    GROUP BY herd_id
+                ), mortality AS (
+                    SELECT herd.id AS herd_id,
+                           COALESCE(SUM(event.count) FILTER (
+                               WHERE event.id IS DISTINCT FROM herd.closeout_mortality_id
+                           ), 0) + herd.closeout_culls AS mortality_count
+                    FROM mdv_agri_herd herd
+                    LEFT JOIN mdv_agri_mortality event ON event.herd_id = herd.id
+                    GROUP BY herd.id, herd.closeout_mortality_id, herd.closeout_culls
+                ), feed AS (
+                    SELECT herd_id, SUM(quantity_lb) AS feed_consumed_lb, SUM(amount) AS feed_cost
+                    FROM mdv_agri_feed_log
+                    WHERE state = 'done'
+                    GROUP BY herd_id
+                ), veterinary AS (
+                    SELECT herd_id, SUM(amount) AS vet_cost
+                    FROM mdv_agri_cost_line
+                    WHERE cost_type = 'vet'
+                    GROUP BY herd_id
+                ), flock_totals AS (
+                          SELECT herd.id AS herd_id, herd.farm_id, herd.company_id, company.currency_id,
+                              herd.status,
+                           herd.placement_date, herd.closeout_date, herd.initial_count,
+                           COALESCE(mortality.mortality_count, 0) AS mortality_count,
+                           COALESCE(sales.sold_count, 0) AS sold_count,
+                           sales.price_per_bird, sales.average_weight_lb,
+                           COALESCE(sales.income, 0.0) AS income,
+                           COALESCE(feed.feed_consumed_lb, 0.0) AS feed_consumed_lb,
+                           COALESCE(feed.feed_cost, 0.0) AS feed_cost,
+                           COALESCE(veterinary.vet_cost, 0.0) AS vet_cost,
+                           COALESCE(sales.sold_live_weight_lb, 0.0) AS sold_live_weight_lb,
+                           herd.closeout_culls * COALESCE(sales.average_weight_lb, 0.0) AS cull_live_weight_lb,
+                           herd.initial_count * 0.1 AS initial_live_weight_lb
+                    FROM mdv_agri_herd herd
+                    JOIN res_company company ON company.id = herd.company_id
+                    LEFT JOIN sales ON sales.herd_id = herd.id
+                    LEFT JOIN mortality ON mortality.herd_id = herd.id
+                    LEFT JOIN feed ON feed.herd_id = herd.id
+                    LEFT JOIN veterinary ON veterinary.herd_id = herd.id
+                    WHERE herd.herd_type = 'broilers' AND herd.is_flock
+                )
+                 SELECT herd_id AS id, herd_id, farm_id, company_id, currency_id, status,
+                       placement_date, closeout_date, initial_count, mortality_count, sold_count,
+                       price_per_bird, average_weight_lb, income, feed_consumed_lb, feed_cost, vet_cost,
+                       cull_live_weight_lb,
+                       CASE WHEN status = 'closed'
+                           THEN sold_live_weight_lb + cull_live_weight_lb - initial_live_weight_lb
+                           ELSE NULL END AS live_weight_gained_lb,
+                       CASE WHEN status = 'closed'
+                                AND sold_live_weight_lb + cull_live_weight_lb - initial_live_weight_lb > 0
+                            THEN feed_consumed_lb /
+                                 (sold_live_weight_lb + cull_live_weight_lb - initial_live_weight_lb)
+                            ELSE NULL END AS feed_conversion_rate
+                FROM flock_totals
+            )""" % self._table)

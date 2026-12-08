@@ -316,4 +316,111 @@
         <field name="view_id" ref="view_agri_small_ruminant_feed_cost_analysis_list"/>
         <field name="act_window_id" ref="action_agri_small_ruminant_feed_cost_analysis"/>
     </record>
+
+    <record id="view_agri_broiler_analysis_list" model="ir.ui.view">
+        <field name="name">mdv.agri.broiler.analysis.list</field>
+        <field name="model">mdv.agri.broiler.report</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="herd_id"/>
+                <field name="status"/>
+                <field name="placement_date"/>
+                <field name="closeout_date"/>
+                <field name="initial_count" sum="Chicks Placed"/>
+                <field name="mortality_count" sum="Mortality"/>
+                <field name="sold_count" sum="Birds Sold"/>
+                <field name="price_per_bird" avg="Average Price per Bird"/>
+                <field name="average_weight_lb" avg="Average Weight per Bird (lb)"/>
+                <field name="income" sum="Income"/>
+                <field name="feed_consumed_lb" sum="Feed Consumed (lb)"/>
+                <field name="feed_cost" sum="Feed Cost"/>
+                <field name="vet_cost" sum="Vet Cost"/>
+                <field name="cull_live_weight_lb" sum="Estimated Cull Weight (lb)" optional="hide"/>
+                <field name="live_weight_gained_lb" sum="Live Weight Gained (lb)" optional="hide"/>
+                <field name="feed_conversion_rate" avg="Feed Conversion Rate"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_agri_broiler_analysis_graph" model="ir.ui.view">
+        <field name="name">mdv.agri.broiler.analysis.graph</field>
+        <field name="model">mdv.agri.broiler.report</field>
+        <field name="arch" type="xml">
+            <graph string="Broiler Flock Analysis" type="bar" sample="1">
+                <field name="herd_id"/>
+                <field name="mortality_count" type="measure"/>
+                <field name="price_per_bird" type="measure"/>
+                <field name="average_weight_lb" type="measure"/>
+                <field name="income" type="measure"/>
+                <field name="feed_consumed_lb" type="measure"/>
+                <field name="feed_cost" type="measure"/>
+                <field name="vet_cost" type="measure"/>
+                <field name="live_weight_gained_lb" type="measure"/>
+                <field name="feed_conversion_rate" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_agri_broiler_analysis_pivot" model="ir.ui.view">
+        <field name="name">mdv.agri.broiler.analysis.pivot</field>
+        <field name="model">mdv.agri.broiler.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Broiler Flock Analysis" sample="1">
+                <field name="herd_id" type="row"/>
+                <field name="closeout_date" interval="month" type="col"/>
+                <field name="mortality_count" type="measure"/>
+                <field name="price_per_bird" type="measure"/>
+                <field name="average_weight_lb" type="measure"/>
+                <field name="income" type="measure"/>
+                <field name="feed_consumed_lb" type="measure"/>
+                <field name="feed_cost" type="measure"/>
+                <field name="vet_cost" type="measure"/>
+                <field name="live_weight_gained_lb" type="measure"/>
+                <field name="feed_conversion_rate" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_agri_broiler_analysis_search" model="ir.ui.view">
+        <field name="name">mdv.agri.broiler.analysis.search</field>
+        <field name="model">mdv.agri.broiler.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="herd_id" string="Flock"/>
+                <field name="farm_id"/>
+                <field name="status"/>
+                <field name="placement_date" date="placement_date" string="Placement Date"/>
+                <field name="closeout_date" date="closeout_date" string="Closeout Date"/>
+                <group>
+                    <filter name="group_flock" string="Flock" context="{'group_by': 'herd_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_placement_date" string="Placement Month" context="{'group_by': 'placement_date:month'}"/>
+                    <filter name="group_closeout_date" string="Closeout Month" context="{'group_by': 'closeout_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_agri_broiler_analysis" model="ir.actions.act_window">
+        <field name="name">Broiler Flock Analysis</field>
+        <field name="res_model">mdv.agri.broiler.report</field>
+        <field name="domain">[('herd_id.herd_type', '=', 'broilers'), ('herd_id.is_flock', '=', True)]</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="search_view_id" ref="view_agri_broiler_analysis_search"/>
+    </record>
+    <record id="action_agri_broiler_analysis_graph" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_agri_broiler_analysis_graph"/>
+        <field name="act_window_id" ref="action_agri_broiler_analysis"/>
+    </record>
+    <record id="action_agri_broiler_analysis_pivot" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_agri_broiler_analysis_pivot"/>
+        <field name="act_window_id" ref="action_agri_broiler_analysis"/>
+    </record>
+    <record id="action_agri_broiler_analysis_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_agri_broiler_analysis_list"/>
+        <field name="act_window_id" ref="action_agri_broiler_analysis"/>
+    </record>
 </odoo>

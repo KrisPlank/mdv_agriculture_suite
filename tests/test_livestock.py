@@ -285,6 +285,49 @@ class TestLivestock(AgriCommon):
         self.assertEqual(mortality_event.vet_cost, 0.0)
         self.assertEqual(mortality_event.mortality_cause, 'disease')
 
+    def test_broiler_analysis_metrics_and_cull_fcr(self):
+        broiler_herd = self.env['mdv.agri.herd'].create({
+            'name': 'Test Broiler Flock', 'farm_id': self.farm.id, 'species_id': self.poultry.id,
+            'herd_type': 'broilers', 'is_flock': True, 'initial_count': 100,
+            'placement_date': self.today - timedelta(days=50), 'closeout_customer_id': self.customer.id,
+            'closeout_batch_ids': [
+                Command.create({
+                    'date': self.today - timedelta(days=1), 'animals_sold': 10,
+                    'price_per_animal': 4.0, 'average_weight': 5.0,
+                }),
+                Command.create({
+                    'date': self.today, 'animals_sold': 10,
+                    'price_per_animal': 5.0, 'average_weight': 6.0,
+                }),
+            ],
+        })
+        self.env['mdv.agri.mortality'].create({
+            'herd_id': broiler_herd.id, 'count': 5, 'cause': 'disease',
+        })
+        self.env['mdv.agri.vet.treatment'].create({
+            'herd_id': broiler_herd.id, 'vet_fee': 42.0,
+        }).action_done()
+        self.env['mdv.agri.feed.log'].create({
+            'herd_id': broiler_herd.id, 'product_id': self.feed.id,
+            'date': self.today, 'quantity': 1000.0,
+        }).action_done()
+        broiler_herd.closeout_culls = broiler_herd.current_count
+        broiler_herd.action_close_and_create_invoice()
+        self.env.flush_all()
+
+        report = self.env['mdv.agri.broiler.report'].browse(broiler_herd.id)
+        self.assertEqual(report.mortality_count, 80)
+        self.assertEqual(report.sold_count, 20)
+        self.assertAlmostEqual(report.price_per_bird, 4.5)
+        self.assertAlmostEqual(report.average_weight_lb, 5.5)
+        self.assertAlmostEqual(report.income, 90.0)
+        self.assertAlmostEqual(report.feed_consumed_lb, 2204.6226218, places=2)
+        self.assertAlmostEqual(report.feed_cost, 400.0)
+        self.assertAlmostEqual(report.vet_cost, 42.0)
+        self.assertAlmostEqual(report.cull_live_weight_lb, 412.5)
+        self.assertAlmostEqual(report.live_weight_gained_lb, 512.5)
+        self.assertAlmostEqual(report.feed_conversion_rate, 2204.6226218 / 512.5, places=3)
+
     def test_semen_straw_is_consumed(self):
         straw = self.env['product.product'].create({'name': 'Straw', 'type': 'consu', 'is_storable': True})
         self.env['stock.quant']._update_available_quantity(straw, self.stock_loc, 3)
@@ -376,7 +419,7 @@ class TestLivestock(AgriCommon):
         with self.assertRaises(UserError):
             self.herd.action_record_daily_feed()
 
-    def test_feed_purchase_replaces_stock_updates_cost_and_creates_bill(self):
+    def test_feed_purchase_adds_stock_updates_cost_and_creates_bill(self):
         billing_date = self.today - timedelta(days=1)
         delivered_date = self.today - timedelta(days=2)
         purchase = self.env['mdv.agri.feed.purchase'].create({
@@ -410,7 +453,7 @@ class TestLivestock(AgriCommon):
         self.assertEqual(bill.invoice_line_ids.product_id, self.feed)
         self.assertEqual(bill.invoice_line_ids.quantity, 125.0)
         self.assertEqual(bill.invoice_line_ids.price_unit, 0.75)
-        self.assertAlmostEqual(self._qty(self.feed), 125.0)
+        self.assertAlmostEqual(self._qty(self.feed), 2125.0)
         self.assertAlmostEqual(self.feed.standard_price, 0.75)
         self.assertEqual(line.herd_id, self.flock)
         self.assertEqual(line.delivered_date, delivered_date)
@@ -419,6 +462,13 @@ class TestLivestock(AgriCommon):
         self.assertAlmostEqual(cost_line.unit_cost, 0.75)
         self.assertAlmostEqual(cost_line.amount, 93.75)
         self.assertIn(line, self.flock.feed_purchase_line_ids)
+
+        consumption = self.env['mdv.agri.feed.log'].create({
+            'herd_id': self.flock.id, 'product_id': self.feed.id, 'quantity': 25.0,
+        })
+        consumption.action_done()
+        self.assertEqual(consumption.state, 'done')
+        self.assertAlmostEqual(self._qty(self.feed), 2100.0)
 
         self.feed.standard_price = 1.25
         self.assertAlmostEqual(line.unit_price, 0.75)

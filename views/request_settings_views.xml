@@ -285,6 +285,7 @@
     <menuitem id="menu_agri_egg" name="Egg Production" parent="menu_agri_livestock_top" action="action_agri_egg_log" sequence="6"/>
     <menuitem id="menu_agri_feed" name="Feed" parent="menu_agri_livestock_top" action="action_agri_feed_purchase" sequence="7"/>
     <menuitem id="menu_agri_mortality" name="Mortality" parent="menu_agri_livestock_top" action="action_agri_mortality" sequence="8"/>
+    <menuitem id="menu_agri_feed_consumption" name="Feed Consumption" parent="menu_agri_livestock_top" action="action_agri_feed_log" sequence="9"/>
 
     <menuitem id="menu_agri_reporting" name="Reporting" parent="menu_agri_root" sequence="40"/>
     <menuitem id="menu_agri_report_cost" name="Budget vs Actual" parent="menu_agri_reporting" action="action_agri_cost_report" sequence="1"/>
@@ -293,6 +294,8 @@
     <menuitem id="menu_agri_report_harvest" name="Harvest Analysis" parent="menu_agri_reporting" action="action_agri_harvest_analysis" sequence="4"/>
     <menuitem id="menu_agri_report_livestock_analysis" name="Livestock Analysis" parent="menu_agri_reporting" sequence="5"/>
     <menuitem id="menu_agri_report_small_ruminant" name="Sheep and Goats" parent="menu_agri_report_livestock_analysis" sequence="1"/>
+    <menuitem id="menu_agri_report_broilers" name="Broiler Chickens" parent="menu_agri_report_livestock_analysis" sequence="2"/>
+    <menuitem id="menu_agri_report_broiler_analysis" name="Broiler Flock Analysis" parent="menu_agri_report_broilers" action="action_agri_broiler_analysis" sequence="1"/>
     <menuitem id="menu_agri_report_lambing" name="Lambing" parent="menu_agri_report_small_ruminant" action="action_agri_lambing_analysis" sequence="1"/>
     <menuitem id="menu_agri_report_animal_health" name="Animal Health" parent="menu_agri_report_small_ruminant" action="action_agri_animal_health_analysis" sequence="2"/>
     <menuitem id="menu_agri_report_milk_production" name="Milk Production" parent="menu_agri_report_small_ruminant" action="action_agri_small_ruminant_milk_analysis" sequence="3"/>

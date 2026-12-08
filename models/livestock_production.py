@@ -163,11 +163,22 @@ class AgriFeedLog(models.Model):
     product_id = fields.Many2one('product.product', 'Feed', required=True, domain=[('type', '=', 'consu')])
     quantity = fields.Float(required=True, digits='Product Unit')
     uom_id = fields.Many2one(related='product_id.uom_id')
+    quantity_lb = fields.Float('Quantity (lb)', compute='_compute_quantity_lb', store=True, digits=(16, 2),
+                               aggregator='sum')
     unit_cost = fields.Float(digits='Product Price', readonly=True)
     amount = fields.Monetary(readonly=True, currency_field='currency_id')
     state = fields.Selection([('draft', 'Draft'), ('done', 'Consumed')], default='draft', required=True)
     from_ration = fields.Boolean(readonly=True)
     move_id = fields.Many2one('stock.move', readonly=True, copy=False)
+
+    @api.depends('quantity', 'uom_id')
+    def _compute_quantity_lb(self):
+        pound = self.env.ref('uom.product_uom_lb')
+        for log in self:
+            if log.uom_id and log.uom_id.category_id == pound.category_id:
+                log.quantity_lb = log.uom_id._compute_quantity(log.quantity, pound, round=False)
+            else:
+                log.quantity_lb = 0.0
 
     @api.constrains('quantity')
     def _check_quantity(self):
