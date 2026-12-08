@@ -240,15 +240,15 @@
 
     <record id="view_agri_small_ruminant_feed_cost_analysis_list" model="ir.ui.view">
         <field name="name">mdv.agri.small.ruminant.feed.cost.analysis.list</field>
-        <field name="model">mdv.agri.cost.line</field>
+        <field name="model">mdv.agri.feed.log</field>
         <field name="arch" type="xml">
             <list create="0" edit="0" delete="0">
                 <field name="date"/>
                 <field name="herd_id"/>
                 <field name="farm_id"/>
-                <field name="name"/>
+                <field name="product_id"/>
                 <field name="quantity"/>
-                <field name="unit_label"/>
+                <field name="uom_id"/>
                 <field name="amount" sum="Total"/>
                 <field name="currency_id" column_invisible="1"/>
             </list>
@@ -256,7 +256,7 @@
     </record>
     <record id="view_agri_small_ruminant_feed_cost_analysis_graph" model="ir.ui.view">
         <field name="name">mdv.agri.small.ruminant.feed.cost.analysis.graph</field>
-        <field name="model">mdv.agri.cost.line</field>
+        <field name="model">mdv.agri.feed.log</field>
         <field name="arch" type="xml">
             <graph string="Feed Costs" type="bar" sample="1">
                 <field name="herd_id"/>
@@ -266,7 +266,7 @@
     </record>
     <record id="view_agri_small_ruminant_feed_cost_analysis_pivot" model="ir.ui.view">
         <field name="name">mdv.agri.small.ruminant.feed.cost.analysis.pivot</field>
-        <field name="model">mdv.agri.cost.line</field>
+        <field name="model">mdv.agri.feed.log</field>
         <field name="arch" type="xml">
             <pivot string="Feed Costs" sample="1">
                 <field name="herd_id" type="row"/>
@@ -277,11 +277,12 @@
     </record>
     <record id="view_agri_small_ruminant_feed_cost_analysis_search" model="ir.ui.view">
         <field name="name">mdv.agri.small.ruminant.feed.cost.analysis.search</field>
-        <field name="model">mdv.agri.cost.line</field>
+        <field name="model">mdv.agri.feed.log</field>
         <field name="arch" type="xml">
             <search>
                 <field name="herd_id"/>
                 <field name="farm_id"/>
+                <field name="product_id"/>
                 <field name="date" date="date"/>
                 <group>
                     <filter name="group_herd" string="Herd" context="{'group_by': 'herd_id'}"/>
@@ -293,8 +294,8 @@
     </record>
     <record id="action_agri_small_ruminant_feed_cost_analysis" model="ir.actions.act_window">
         <field name="name">Feed Costs</field>
-        <field name="res_model">mdv.agri.cost.line</field>
-        <field name="domain">[('cost_type', '=', 'feed'), ('herd_id.herd_type', '=', 'small_ruminant')]</field>
+        <field name="res_model">mdv.agri.feed.log</field>
+        <field name="domain">[('state', '=', 'done'), ('herd_id.herd_type', '=', 'small_ruminant')]</field>
         <field name="view_mode">graph,pivot,list</field>
         <field name="search_view_id" ref="view_agri_small_ruminant_feed_cost_analysis_search"/>
     </record>
