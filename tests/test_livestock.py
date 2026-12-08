@@ -257,6 +257,34 @@ class TestLivestock(AgriCommon):
         self.assertEqual(set(triplet_lines.mapped('dam_id').ids), {dams[0].id})
         self.assertEqual(set(quadruplet_lines.mapped('dam_id').ids), {dams[1].id})
 
+    def test_animal_health_analysis_includes_mortality_and_vet_cost(self):
+        goat_species = self.env.ref('mdv_agriculture_suite.species_goat')
+        goat_herd = self.env['mdv.agri.herd'].create({
+            'name': 'Health Analysis Goat Herd', 'farm_id': self.farm.id, 'species_id': goat_species.id,
+            'herd_type': 'small_ruminant',
+        })
+        goat = self.env['mdv.agri.animal'].create({
+            'tag': 'G-HEALTH-1', 'name': 'Health Analysis Goat', 'species_id': goat_species.id,
+            'sex': 'female', 'herd_id': goat_herd.id,
+        })
+        treatment = self.env['mdv.agri.vet.treatment'].create({'animal_id': goat.id, 'vet_fee': 42.0})
+        treatment.action_done()
+        self.env['mdv.agri.mortality'].create({
+            'herd_id': goat_herd.id, 'animal_id': goat.id, 'count': 1, 'cause': 'disease',
+        })
+        self.env.flush_all()
+
+        events = self.env['mdv.agri.animal.health.report'].search([('animal_id', '=', goat.id)])
+        vet_event = events.filtered(lambda event: event.event_type == 'vet')
+        mortality_event = events.filtered(lambda event: event.event_type == 'mortality')
+        self.assertEqual(len(vet_event), 1)
+        self.assertEqual(vet_event.vet_cost, 42.0)
+        self.assertEqual(vet_event.mortality_count, 0)
+        self.assertEqual(len(mortality_event), 1)
+        self.assertEqual(mortality_event.mortality_count, 1)
+        self.assertEqual(mortality_event.vet_cost, 0.0)
+        self.assertEqual(mortality_event.mortality_cause, 'disease')
+
     def test_semen_straw_is_consumed(self):
         straw = self.env['product.product'].create({'name': 'Straw', 'type': 'consu', 'is_storable': True})
         self.env['stock.quant']._update_available_quantity(straw, self.stock_loc, 3)

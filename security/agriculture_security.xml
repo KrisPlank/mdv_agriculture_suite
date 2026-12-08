@@ -100,6 +100,11 @@
         <field name="model_id" ref="model_mdv_agri_lambing_report"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+    <record id="rule_animal_health_report_company" model="ir.rule">
+        <field name="name">animal health report: own companies</field>
+        <field name="model_id" ref="model_mdv_agri_animal_health_report"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
     <record id="rule_vet_treatment_company" model="ir.rule">
         <field name="name">vet.treatment: own companies</field>
         <field name="model_id" ref="model_mdv_agri_vet_treatment"/>

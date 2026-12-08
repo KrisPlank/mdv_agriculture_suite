@@ -95,54 +95,64 @@
 
     <record id="view_agri_animal_health_analysis_list" model="ir.ui.view">
         <field name="name">mdv.agri.animal.health.analysis.list</field>
-        <field name="model">mdv.agri.cost.line</field>
+        <field name="model">mdv.agri.animal.health.report</field>
         <field name="arch" type="xml">
             <list create="0" edit="0" delete="0">
                 <field name="date"/>
+                <field name="event_type"/>
                 <field name="animal_id"/>
                 <field name="animal_breed_id" string="Breed"/>
                 <field name="animal_dam_id" string="Dam"/>
                 <field name="animal_sire_id" string="Sire"/>
                 <field name="herd_id"/>
-                <field name="name"/>
-                <field name="amount" sum="Total"/>
+                <field name="description"/>
+                <field name="mortality_cause" optional="show"/>
+                <field name="mortality_count" sum="Deaths"/>
+                <field name="vet_cost" sum="Veterinary Costs"/>
                 <field name="currency_id" column_invisible="1"/>
             </list>
         </field>
     </record>
     <record id="view_agri_animal_health_analysis_graph" model="ir.ui.view">
         <field name="name">mdv.agri.animal.health.analysis.graph</field>
-        <field name="model">mdv.agri.cost.line</field>
+        <field name="model">mdv.agri.animal.health.report</field>
         <field name="arch" type="xml">
             <graph string="Animal Health" type="bar" sample="1">
                 <field name="animal_id"/>
-                <field name="amount" type="measure"/>
+                <field name="vet_cost" type="measure"/>
+                <field name="mortality_count" type="measure"/>
             </graph>
         </field>
     </record>
     <record id="view_agri_animal_health_analysis_pivot" model="ir.ui.view">
         <field name="name">mdv.agri.animal.health.analysis.pivot</field>
-        <field name="model">mdv.agri.cost.line</field>
+        <field name="model">mdv.agri.animal.health.report</field>
         <field name="arch" type="xml">
             <pivot string="Animal Health" sample="1">
                 <field name="animal_id" type="row"/>
+                <field name="event_type" type="row"/>
                 <field name="date" interval="month" type="col"/>
-                <field name="amount" type="measure"/>
+                <field name="vet_cost" type="measure"/>
+                <field name="mortality_count" type="measure"/>
             </pivot>
         </field>
     </record>
     <record id="view_agri_animal_health_analysis_search" model="ir.ui.view">
         <field name="name">mdv.agri.animal.health.analysis.search</field>
-        <field name="model">mdv.agri.cost.line</field>
+        <field name="model">mdv.agri.animal.health.report</field>
         <field name="arch" type="xml">
             <search>
+                <field name="event_type"/>
                 <field name="animal_id"/>
                 <field name="animal_breed_id" string="Breed"/>
                 <field name="animal_dam_id" string="Dam"/>
                 <field name="animal_sire_id" string="Sire"/>
                 <field name="herd_id"/>
+                <field name="mortality_cause"/>
                 <field name="date" date="date"/>
                 <group>
+                    <filter name="group_event_type" string="Event Type" context="{'group_by': 'event_type'}"/>
+                    <filter name="group_mortality_cause" string="Mortality Cause" context="{'group_by': 'mortality_cause'}"/>
                     <filter name="group_animal" string="Animal" context="{'group_by': 'animal_id'}"/>
                     <filter name="group_breed" string="Breed" context="{'group_by': 'animal_breed_id'}"/>
                     <filter name="group_dam" string="Dam" context="{'group_by': 'animal_dam_id'}"/>
@@ -155,8 +165,8 @@
     </record>
     <record id="action_agri_animal_health_analysis" model="ir.actions.act_window">
         <field name="name">Animal Health</field>
-        <field name="res_model">mdv.agri.cost.line</field>
-        <field name="domain">[('cost_type', '=', 'vet'), ('animal_id', '!=', False), ('herd_id.herd_type', '=', 'small_ruminant')]</field>
+        <field name="res_model">mdv.agri.animal.health.report</field>
+        <field name="domain">[('herd_id.herd_type', '=', 'small_ruminant')]</field>
         <field name="view_mode">graph,pivot,list</field>
         <field name="search_view_id" ref="view_agri_animal_health_analysis_search"/>
     </record>
