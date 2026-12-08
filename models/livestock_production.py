@@ -174,8 +174,14 @@ class AgriFeedLog(models.Model):
     @api.depends('quantity', 'uom_id')
     def _compute_quantity_lb(self):
         pound = self.env.ref('uom.product_uom_lb')
+        pound_root = pound
+        while pound_root.relative_uom_id:
+            pound_root = pound_root.relative_uom_id
         for log in self:
-            if log.uom_id and log.uom_id.category_id == pound.category_id:
+            unit_root = log.uom_id
+            while unit_root and unit_root.relative_uom_id:
+                unit_root = unit_root.relative_uom_id
+            if unit_root and unit_root == pound_root:
                 log.quantity_lb = log.uom_id._compute_quantity(log.quantity, pound, round=False)
             else:
                 log.quantity_lb = 0.0

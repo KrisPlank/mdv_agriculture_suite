@@ -328,6 +328,17 @@ class TestLivestock(AgriCommon):
         self.assertAlmostEqual(report.live_weight_gained_lb, 512.5)
         self.assertAlmostEqual(report.feed_conversion_rate, 2204.6226218 / 512.5, places=3)
 
+    def test_feed_consumption_pounds_only_converts_weight_units(self):
+        weight_feed = self.env['mdv.agri.feed.log'].create({
+            'herd_id': self.flock.id, 'product_id': self.feed.id, 'quantity': 10.0,
+        })
+        other_unit_feed = self.env['mdv.agri.feed.log'].create({
+            'herd_id': self.flock.id, 'product_id': self.eggs.id, 'quantity': 10.0,
+        })
+
+        self.assertAlmostEqual(weight_feed.quantity_lb, 22.046226218, places=3)
+        self.assertEqual(other_unit_feed.quantity_lb, 0.0)
+
     def test_semen_straw_is_consumed(self):
         straw = self.env['product.product'].create({'name': 'Straw', 'type': 'consu', 'is_storable': True})
         self.env['stock.quant']._update_available_quantity(straw, self.stock_loc, 3)
