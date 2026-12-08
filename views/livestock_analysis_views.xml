@@ -54,7 +54,7 @@
                 <field name="breed_id"/>
                 <field name="herd_id"/>
                 <field name="breeding_id"/>
-                <field name="birth_date" date="birth_date" string="Delivery Date"/>
+                <filter name="delivery_date" string="Delivery Date" date="birth_date"/>
                 <group>
                     <filter name="group_dam" string="Dam" context="{'group_by': 'dam_id'}"/>
                     <filter name="group_delivery" string="Delivery" context="{'group_by': 'breeding_id'}"/>
@@ -149,7 +149,7 @@
                 <field name="animal_sire_id" string="Sire"/>
                 <field name="herd_id"/>
                 <field name="mortality_cause"/>
-                <field name="date" date="date"/>
+                <filter name="treatment_date" string="Date" date="date"/>
                 <group>
                     <filter name="group_event_type" string="Event Type" context="{'group_by': 'event_type'}"/>
                     <filter name="group_mortality_cause" string="Mortality Cause" context="{'group_by': 'mortality_cause'}"/>
@@ -199,7 +199,7 @@
                 <field name="animal_dam_id" string="Dam"/>
                 <field name="animal_sire_id" string="Sire"/>
                 <field name="herd_id"/>
-                <field name="date" date="date"/>
+                <filter name="milk_date" string="Date" date="date"/>
                 <filter name="not_discarded" string="Usable Milk" domain="[('discarded', '=', False)]"/>
                 <group>
                     <filter name="group_animal" string="Animal" context="{'group_by': 'animal_id'}"/>
@@ -283,7 +283,7 @@
                 <field name="herd_id"/>
                 <field name="farm_id"/>
                 <field name="product_id"/>
-                <field name="date" date="date"/>
+                <filter name="consumption_date" string="Date" date="date"/>
                 <group>
                     <filter name="group_herd" string="Herd" context="{'group_by': 'herd_id'}"/>
                     <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
@@ -388,8 +388,8 @@
                 <field name="herd_id" string="Flock"/>
                 <field name="farm_id"/>
                 <field name="status"/>
-                <field name="placement_date" date="placement_date" string="Placement Date"/>
-                <field name="closeout_date" date="closeout_date" string="Closeout Date"/>
+                <filter name="placement_date" string="Placement Date" date="placement_date"/>
+                <filter name="closeout_date" string="Closeout Date" date="closeout_date"/>
                 <group>
                     <filter name="group_flock" string="Flock" context="{'group_by': 'herd_id'}"/>
                     <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
