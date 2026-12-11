@@ -333,6 +333,9 @@
                 <field name="price_per_bird" avg="Average Price per Bird"/>
                 <field name="average_weight_lb" avg="Average Weight per Bird (lb)"/>
                 <field name="income" sum="Income"/>
+                <field name="total_expenses" sum="Total Expenses"/>
+                <field name="cost_per_bird" avg="Cost per Bird"/>
+                <field name="profit_per_bird" avg="Profit per Bird"/>
                 <field name="feed_consumed_lb" sum="Feed Consumed (lb)"/>
                 <field name="feed_cost" sum="Feed Cost"/>
                 <field name="vet_cost" sum="Vet Cost"/>
@@ -349,10 +352,15 @@
         <field name="arch" type="xml">
             <graph string="Broiler Flock Analysis" type="bar" sample="1">
                 <field name="herd_id"/>
+                <field name="initial_count" type="measure"/>
                 <field name="mortality_count" type="measure"/>
+                <field name="sold_count" type="measure"/>
                 <field name="price_per_bird" type="measure"/>
                 <field name="average_weight_lb" type="measure"/>
                 <field name="income" type="measure"/>
+                <field name="total_expenses" type="measure"/>
+                <field name="cost_per_bird" type="measure"/>
+                <field name="profit_per_bird" type="measure"/>
                 <field name="feed_consumed_lb" type="measure"/>
                 <field name="feed_cost" type="measure"/>
                 <field name="vet_cost" type="measure"/>
@@ -367,11 +375,15 @@
         <field name="arch" type="xml">
             <pivot string="Broiler Flock Analysis" sample="1">
                 <field name="herd_id" type="row"/>
-                <field name="closeout_date" interval="month" type="col"/>
+                <field name="initial_count" type="measure"/>
                 <field name="mortality_count" type="measure"/>
+                <field name="sold_count" type="measure"/>
                 <field name="price_per_bird" type="measure"/>
                 <field name="average_weight_lb" type="measure"/>
                 <field name="income" type="measure"/>
+                <field name="total_expenses" type="measure"/>
+                <field name="cost_per_bird" type="measure"/>
+                <field name="profit_per_bird" type="measure"/>
                 <field name="feed_consumed_lb" type="measure"/>
                 <field name="feed_cost" type="measure"/>
                 <field name="vet_cost" type="measure"/>

@@ -128,6 +128,12 @@ class AgriBroilerReport(models.Model):
     feed_consumed_lb = fields.Float('Feed Consumed (lb)', readonly=True, aggregator='sum', digits=(16, 2))
     feed_cost = fields.Monetary('Feed Cost', currency_field='currency_id', readonly=True, aggregator='sum')
     vet_cost = fields.Monetary('Vet Cost', currency_field='currency_id', readonly=True, aggregator='sum')
+    total_expenses = fields.Monetary('Total Expenses', currency_field='currency_id', readonly=True,
+                                     aggregator='sum')
+    cost_per_bird = fields.Monetary('Cost per Bird', currency_field='currency_id', readonly=True,
+                                    aggregator='avg')
+    profit_per_bird = fields.Monetary('Profit per Bird', currency_field='currency_id', readonly=True,
+                                      aggregator='avg')
     cull_live_weight_lb = fields.Float('Estimated Cull Weight (lb)', readonly=True, aggregator='sum', digits=(16, 2))
     live_weight_gained_lb = fields.Float('Live Weight Gained (lb)', readonly=True, aggregator='sum', digits=(16, 2))
     feed_conversion_rate = fields.Float('Feed Conversion Rate', readonly=True, aggregator='avg', digits=(16, 3))
@@ -190,6 +196,11 @@ class AgriBroilerReport(models.Model):
                  SELECT herd_id AS id, herd_id, farm_id, company_id, currency_id, status,
                        placement_date, closeout_date, initial_count, mortality_count, sold_count,
                        price_per_bird, average_weight_lb, income, feed_consumed_lb, feed_cost, vet_cost,
+                       feed_cost + vet_cost AS total_expenses,
+                       CASE WHEN sold_count > 0 THEN (feed_cost + vet_cost) / sold_count
+                           ELSE NULL END AS cost_per_bird,
+                       CASE WHEN sold_count > 0 THEN (income - feed_cost - vet_cost) / sold_count
+                           ELSE NULL END AS profit_per_bird,
                        cull_live_weight_lb,
                        CASE WHEN status = 'closed'
                            THEN sold_live_weight_lb + cull_live_weight_lb - initial_live_weight_lb
