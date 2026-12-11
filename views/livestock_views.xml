@@ -144,14 +144,19 @@
                         <page string="Feed Batches" name="feed_batches">
                             <field name="feed_purchase_line_ids" readonly="1">
                                 <list>
+                                    <field name="purchase_state" column_invisible="1"/>
                                     <field name="delivered_date"/>
                                     <field name="vendor_id"/>
                                     <field name="invoice_number"/>
                                     <field name="product_id"/>
                                     <field name="quantity" string="Amount"/>
+                                    <field name="consumed_quantity" string="Consumed"/>
+                                    <field name="remaining_quantity" string="Remaining"/>
                                     <field name="uom_id"/>
                                     <field name="unit_price"/>
                                     <field name="subtotal"/>
+                                    <button name="action_open_consumption_wizard" type="object" string="Consume"
+                                            invisible="purchase_state != 'recorded' or remaining_quantity &lt;= 0"/>
                                 </list>
                             </field>
                         </page>
