@@ -57,6 +57,12 @@
                             <field name="uom_id"/>
                             <field name="unit_price"/>
                             <field name="subtotal" readonly="1"/>
+                            <field name="purchase_state" column_invisible="1"/>
+                            <field name="consumed_quantity" string="Consumed" readonly="1"/>
+                            <field name="remaining_quantity" string="Remaining" readonly="1"/>
+                            <button name="action_open_consumption_wizard" type="object" string="Consume"
+                                    icon="fa-cutlery"
+                                    invisible="purchase_state != 'recorded' or remaining_quantity &lt;= 0"/>
                         </list>
                     </field>
                 </sheet>
@@ -82,5 +88,27 @@
         <field name="name">Feed</field>
         <field name="res_model">mdv.agri.feed.purchase</field>
         <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_agri_feed_consume_wizard_form" model="ir.ui.view">
+        <field name="name">mdv.agri.feed.consume.wizard.form</field>
+        <field name="model">mdv.agri.feed.consume.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Consume Feed">
+                <group>
+                    <field name="feed_purchase_line_id" invisible="1"/>
+                    <field name="herd_id"/>
+                    <field name="product_id"/>
+                    <field name="remaining_quantity"/>
+                    <field name="uom_id"/>
+                    <field name="quantity"/>
+                    <field name="date"/>
+                </group>
+                <footer>
+                    <button name="action_consume" type="object" string="Consume from Stock" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
     </record>
 </odoo>

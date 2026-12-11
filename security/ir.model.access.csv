@@ -84,6 +84,7 @@ access_request_plan_wizard_user,request.plan.wizard user,model_mdv_agri_request_
 access_birth_wizard_user,birth.wizard user,model_mdv_agri_birth_wizard,group_agri_user,1,1,1,1
 access_birth_wizard_line_user,birth.wizard.line user,model_mdv_agri_birth_wizard_line,group_agri_user,1,1,1,1
 access_weather_history_wizard_user,weather.history.wizard user,model_mdv_agri_weather_history_wizard,group_agri_user,1,1,1,1
+access_feed_consume_wizard_user,feed.consume.wizard user,model_mdv_agri_feed_consume_wizard,group_agri_user,1,1,1,1
 access_cost_report_user,cost report user,model_mdv_agri_cost_report,group_agri_user,1,0,0,0
 access_crop_request_portal,crop request portal,model_mdv_agri_crop_request,base.group_portal,1,0,0,0
 access_crop_portal,crop portal,model_mdv_agri_crop,base.group_portal,1,0,0,0

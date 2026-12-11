@@ -474,12 +474,21 @@ class TestLivestock(AgriCommon):
         self.assertAlmostEqual(cost_line.amount, 93.75)
         self.assertIn(line, self.flock.feed_purchase_line_ids)
 
-        consumption = self.env['mdv.agri.feed.log'].create({
-            'herd_id': self.flock.id, 'product_id': self.feed.id, 'quantity': 25.0,
+        consume_action = line.action_open_consumption_wizard()
+        self.assertEqual(consume_action['res_model'], 'mdv.agri.feed.consume.wizard')
+        wizard = self.env['mdv.agri.feed.consume.wizard'].create({
+            'feed_purchase_line_id': line.id, 'quantity': 25.0,
         })
-        consumption.action_done()
+        wizard.action_consume()
+        consumption = line.consumption_ids
         self.assertEqual(consumption.state, 'done')
+        self.assertEqual(line.consumed_quantity, 25.0)
+        self.assertEqual(line.remaining_quantity, 100.0)
         self.assertAlmostEqual(self._qty(self.feed), 2100.0)
+        with self.assertRaises(ValidationError):
+            self.env['mdv.agri.feed.consume.wizard'].create({
+                'feed_purchase_line_id': line.id, 'quantity': 101.0,
+            })
 
         self.feed.standard_price = 1.25
         self.assertAlmostEqual(line.unit_price, 0.75)

@@ -155,6 +155,8 @@ class AgriFeedLog(models.Model):
     _order = 'date desc, id desc'
 
     date = fields.Date(required=True, default=fields.Date.context_today, index=True)
+    feed_purchase_line_id = fields.Many2one('mdv.agri.feed.purchase.line', 'Purchased Feed Line',
+                                            ondelete='restrict', index=True)
     herd_id = fields.Many2one('mdv.agri.herd', required=True, ondelete='cascade', index=True)
     animal_id = fields.Many2one('mdv.agri.animal', domain="[('herd_id', '=', herd_id)]")
     farm_id = fields.Many2one(related='herd_id.farm_id', store=True)
@@ -191,6 +193,13 @@ class AgriFeedLog(models.Model):
         for log in self:
             if log.quantity <= 0:
                 raise ValidationError(_('The feed quantity must be positive.'))
+
+    @api.constrains('feed_purchase_line_id', 'herd_id', 'product_id')
+    def _check_purchase_line(self):
+        for log in self.filtered('feed_purchase_line_id'):
+            line = log.feed_purchase_line_id
+            if line.herd_id != log.herd_id or line.product_id != log.product_id:
+                raise ValidationError(_('Consumed feed must match the herd and product on its purchase line.'))
 
     def action_done(self):
         CostLine = self.env['mdv.agri.cost.line']

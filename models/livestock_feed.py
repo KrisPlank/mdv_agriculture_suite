@@ -167,6 +167,34 @@ class AgriFeedPurchaseLine(models.Model):
     uom_id = fields.Many2one(related='product_id.uom_id')
     unit_price = fields.Monetary('Unit Price', required=True, currency_field='currency_id')
     subtotal = fields.Monetary(compute='_compute_subtotal', store=True, currency_field='currency_id')
+    consumption_ids = fields.One2many('mdv.agri.feed.log', 'feed_purchase_line_id', string='Consumption')
+    consumed_quantity = fields.Float(compute='_compute_consumed_quantity', digits='Product Unit')
+    remaining_quantity = fields.Float(compute='_compute_consumed_quantity', digits='Product Unit')
+    purchase_state = fields.Selection(related='purchase_id.state')
+
+    @api.depends('quantity', 'consumption_ids.quantity', 'consumption_ids.state')
+    def _compute_consumed_quantity(self):
+        for line in self:
+            line.consumed_quantity = sum(
+                line.consumption_ids.filtered(lambda log: log.state == 'done').mapped('quantity'))
+            line.remaining_quantity = max(0.0, line.quantity - line.consumed_quantity)
+
+    def action_open_consumption_wizard(self):
+        self.ensure_one()
+        if self.purchase_state != 'recorded':
+            raise UserError(_('Record the feed purchase before consuming this line.'))
+        if self.herd_id.status != 'active':
+            raise UserError(_('Feed can only be consumed by an active herd or flock.'))
+        if self.remaining_quantity <= 0:
+            raise UserError(_('This feed line has no remaining quantity to consume.'))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Consume %(product)s', product=self.product_id.display_name),
+            'res_model': 'mdv.agri.feed.consume.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_feed_purchase_line_id': self.id},
+        }
 
     @api.depends('quantity', 'unit_price')
     def _compute_subtotal(self):
