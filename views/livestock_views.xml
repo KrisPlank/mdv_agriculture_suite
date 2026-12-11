@@ -89,6 +89,7 @@
                     <group>
                         <group>
                             <field name="farm_id" readonly="status == 'closed'"/>
+                            <field name="feed_location_id" readonly="status == 'closed'"/>
                             <field name="species_id" readonly="status == 'closed'"/>
                             <field name="breed_id" readonly="status == 'closed'"/>
                             <field name="herd_type" readonly="status == 'closed'"/>

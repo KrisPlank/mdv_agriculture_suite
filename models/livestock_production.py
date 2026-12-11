@@ -204,7 +204,7 @@ class AgriFeedLog(models.Model):
     def action_done(self):
         CostLine = self.env['mdv.agri.cost.line']
         for log in self.filtered(lambda l: l.state == 'draft'):
-            location = log.farm_id._get_consumption_location()
+            location = log.herd_id._get_feed_location()
             move = log._agri_consume([(log.product_id, log.quantity, log.product_id.uom_id)], location,
                                      log.company_id, _('Feed %(herd)s %(date)s', herd=log.herd_id.name, date=log.date))
             unit_cost = log.product_id.standard_price

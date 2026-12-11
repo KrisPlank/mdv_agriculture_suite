@@ -21,6 +21,11 @@ class AgriHerd(models.Model):
     active = fields.Boolean(default=True)
     color = fields.Integer()
     farm_id = fields.Many2one('mdv.agri.farm', required=True, ondelete='restrict', index=True)
+    feed_location_id = fields.Many2one(
+        'stock.location', 'Feed Bin', check_company=True,
+        domain="[('usage', '=', 'internal'), ('company_id', 'in', [False, company_id])]",
+        help='Feed purchases are received here, and feed consumption is taken from here. '
+             'Choose an internal sublocation of the farm stock location to keep this herd separate.')
     company_id = fields.Many2one(related='farm_id.company_id', store=True, index=True)
     currency_id = fields.Many2one(related='company_id.currency_id')
     species_id = fields.Many2one('mdv.agri.animal.species', required=True)
@@ -73,6 +78,47 @@ class AgriHerd(models.Model):
     feed_per_litre = fields.Float('Feed kg per Litre (30 days)', compute='_compute_kpis', digits=(16, 3))
     feed_per_us_gallon = fields.Float('Feed lb per US gal (30 days)', compute='_compute_feed_per_us_gallon', digits=(16, 3))
     notes = fields.Html()
+
+    def init(self):
+        self.env.cr.execute("""
+            UPDATE mdv_agri_herd herd
+               SET feed_location_id = COALESCE(farm.location_id, warehouse.lot_stock_id)
+              FROM mdv_agri_farm farm
+              LEFT JOIN stock_warehouse warehouse ON warehouse.id = farm.warehouse_id
+             WHERE herd.farm_id = farm.id
+               AND herd.feed_location_id IS NULL
+               AND COALESCE(farm.location_id, warehouse.lot_stock_id) IS NOT NULL
+        """)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('feed_location_id') and vals.get('farm_id'):
+                farm = self.env['mdv.agri.farm'].browse(vals['farm_id'])
+                vals['feed_location_id'] = farm._get_consumption_location().id
+        return super().create(vals_list)
+
+    @api.onchange('farm_id')
+    def _onchange_farm_id_feed_location(self):
+        for herd in self:
+            if herd.farm_id and (not herd.feed_location_id or
+                                 not herd.feed_location_id._child_of(herd.farm_id._get_consumption_location())):
+                herd.feed_location_id = herd.farm_id._get_consumption_location()
+
+    @api.constrains('farm_id', 'feed_location_id')
+    def _check_feed_location(self):
+        for herd in self.filtered('feed_location_id'):
+            location = herd.feed_location_id
+            if location.usage != 'internal':
+                raise ValidationError(_('A herd feed bin must be an internal stock location.'))
+            if location.company_id and location.company_id != herd.company_id:
+                raise ValidationError(_('A herd feed bin must belong to the herd company.'))
+            if not location._child_of(herd.farm_id._get_consumption_location()):
+                raise ValidationError(_('A herd feed bin must be inside the farm stock location.'))
+
+    def _get_feed_location(self):
+        self.ensure_one()
+        return self.feed_location_id or self.farm_id._get_consumption_location()
 
     def write(self, vals):
         if any(herd.status == 'closed' for herd in self):

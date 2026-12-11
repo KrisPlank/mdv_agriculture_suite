@@ -26,6 +26,7 @@
         'sale_management',
         'sale_stock',
         'purchase',
+        'purchase_stock',
         'account',
         'hr',
         'hr_hourly_cost',

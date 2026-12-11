@@ -446,9 +446,15 @@ class TestLivestock(AgriCommon):
                 'unit_price': 0.75,
             })],
         })
+        feed_bin = self.env['stock.location'].create({
+            'name': 'Test Flock Feed Bin', 'location_id': self.stock_loc.id,
+            'usage': 'internal', 'company_id': self.company.id,
+        })
+        self.flock.feed_location_id = feed_bin
 
         action = purchase.action_record_purchase()
-        bill = self.env['account.move'].browse(action['res_id'])
+        order = self.env['purchase.order'].browse(action['res_id'])
+        bill = purchase.bill_id
         line = purchase.line_ids
         cost_line = self.env['mdv.agri.cost.line'].search([
             ('herd_id', '=', self.flock.id), ('product_id', '=', self.feed.id),
@@ -456,6 +462,16 @@ class TestLivestock(AgriCommon):
         ], limit=1)
 
         self.assertEqual(purchase.state, 'recorded')
+        self.assertEqual(purchase.purchase_order_id, order)
+        self.assertEqual(order.state, 'purchase')
+        self.assertEqual(order.partner_ref, 'FEED-1042')
+        self.assertEqual(order.order_line.product_id, self.feed)
+        self.assertEqual(order.order_line.product_qty, 125.0)
+        self.assertEqual(order.order_line.location_final_id, feed_bin)
+        self.assertTrue(order.picking_ids)
+        self.assertTrue(all(picking.state == 'done' for picking in order.picking_ids))
+        self.assertEqual(order.picking_ids.move_ids.location_dest_id, feed_bin)
+        self.assertIn(bill, order.invoice_ids)
         self.assertEqual(purchase.bill_id, bill)
         self.assertEqual(bill.move_type, 'in_invoice')
         self.assertEqual(bill.partner_id, self.vendor)
@@ -464,7 +480,7 @@ class TestLivestock(AgriCommon):
         self.assertEqual(bill.invoice_line_ids.product_id, self.feed)
         self.assertEqual(bill.invoice_line_ids.quantity, 125.0)
         self.assertEqual(bill.invoice_line_ids.price_unit, 0.75)
-        self.assertAlmostEqual(self._qty(self.feed), 2125.0)
+        self.assertAlmostEqual(self._qty(self.feed, feed_bin), 125.0)
         self.assertAlmostEqual(self.feed.standard_price, 0.75)
         self.assertEqual(line.herd_id, self.flock)
         self.assertEqual(line.delivered_date, delivered_date)
@@ -484,7 +500,7 @@ class TestLivestock(AgriCommon):
         self.assertEqual(consumption.state, 'done')
         self.assertEqual(line.consumed_quantity, 25.0)
         self.assertEqual(line.remaining_quantity, 100.0)
-        self.assertAlmostEqual(self._qty(self.feed), 2100.0)
+        self.assertAlmostEqual(self._qty(self.feed, feed_bin), 100.0)
         with self.assertRaises(ValidationError):
             self.env['mdv.agri.feed.consume.wizard'].create({
                 'feed_purchase_line_id': line.id, 'quantity': 101.0,

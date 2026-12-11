@@ -24,6 +24,7 @@ class AgriFeedPurchase(models.Model):
     )
     line_ids = fields.One2many('mdv.agri.feed.purchase.line', 'purchase_id', string='Feed Lines', copy=False)
     bill_id = fields.Many2one('account.move', string='Vendor Bill', readonly=True, copy=False)
+    purchase_order_id = fields.Many2one('purchase.order', 'Purchase Order', readonly=True, copy=False)
     state = fields.Selection([('draft', 'Draft'), ('recorded', 'Recorded')], default='draft', required=True,
                              copy=False, index=True)
     amount_total = fields.Monetary(compute='_compute_amount_total', currency_field='currency_id')
@@ -54,34 +55,37 @@ class AgriFeedPurchase(models.Model):
         if any(line.herd_id.status != 'active' for line in self.line_ids):
             raise UserError(_('Feed can only be received for active herds and flocks.'))
 
-        invoice_lines = []
-        stock_groups = {}
+        warehouses = self.line_ids.mapped('herd_id.farm_id.warehouse_id')
+        if len(warehouses) != 1:
+            raise UserError(_('All feed lines in one purchase must use the same warehouse.'))
+        warehouse = warehouses[0]
+        if not warehouse.in_type_id:
+            raise UserError(_('The warehouse needs an incoming shipment operation type.'))
+
+        purchase_lines = []
         price_totals = defaultdict(lambda: [0.0, 0.0, None, None])
         for line in self.line_ids:
             product = line.product_id
             herd = line.herd_id
             company = line.company_id
-            location = herd.farm_id._get_consumption_location()
-            invoice_line = {
-                'product_id': product.id,
+            location = herd._get_feed_location()
+            if not location._child_of(warehouse.lot_stock_id):
+                raise UserError(_('Each herd feed bin must be inside the purchase warehouse stock location.'))
+            if not product.purchase_ok:
+                raise UserError(_('Product %s is not enabled for purchase.', product.display_name))
+            purchase_line = {
                 'name': _('%(product)s for %(herd)s', product=product.display_name, herd=herd.display_name),
-                'quantity': line.quantity,
+                'product_id': product.id,
+                'product_qty': line.quantity,
+                'product_uom_id': line.uom_id.id,
                 'price_unit': line.unit_price,
+                'date_planned': fields.Datetime.to_datetime(self.delivered_date),
                 'tax_ids': [Command.set(self.tax_ids.ids)],
+                'location_final_id': location.id,
             }
             if herd.analytic_account_id:
-                invoice_line['analytic_distribution'] = {str(herd.analytic_account_id.id): 100}
-            invoice_lines.append(Command.create(invoice_line))
-
-            stock_key = (product.id, location.id, company.id)
-            if stock_key not in stock_groups:
-                stock_groups[stock_key] = {
-                    'product': product,
-                    'location': location,
-                    'company': company,
-                    'quantity': 0.0,
-                }
-            stock_groups[stock_key]['quantity'] += line.quantity
+                purchase_line['analytic_distribution'] = {str(herd.analytic_account_id.id): 100}
+            purchase_lines.append(Command.create(purchase_line))
 
             price_key = (product.id, company.id)
             price_total = price_totals[price_key]
@@ -90,24 +94,36 @@ class AgriFeedPurchase(models.Model):
             price_total[2] = product
             price_total[3] = company
 
-        bill = self.env['account.move'].create({
-            'move_type': 'in_invoice',
+        order = self.env['purchase.order'].create({
             'partner_id': self.vendor_id.id,
+            'partner_ref': self.invoice_number,
             'company_id': self.company_id.id,
-            'invoice_date': self.billing_date,
-            'ref': self.invoice_number,
-            'invoice_line_ids': invoice_lines,
+            'currency_id': self.currency_id.id,
+            'origin': self.invoice_number,
+            'picking_type_id': warehouse.in_type_id.id,
+            'order_line': purchase_lines,
         })
+        order.button_confirm()
 
-        stock_mixin = self.env['mdv.agri.stock.mixin']
         for total_cost, total_quantity, product, company in price_totals.values():
             product.with_company(company).sudo().standard_price = total_cost / total_quantity
 
-        for group in stock_groups.values():
-            product = group['product']
-            stock_mixin._agri_receive(
-                product, group['quantity'], product.uom_id, group['location'], group['company'],
-                _('Feed delivery %(invoice)s on %(date)s', invoice=self.invoice_number, date=self.delivered_date))
+        pickings = order.picking_ids.filtered(lambda picking: picking.state not in ('done', 'cancel'))
+        if not pickings:
+            raise UserError(_('The purchase order did not create an incoming receipt for the feed.'))
+        for picking in pickings:
+            moves = picking.move_ids.filtered(lambda move: move.state not in ('done', 'cancel'))
+            moves._action_assign()
+            for move in moves:
+                move.quantity = move.product_uom_qty
+                move.picked = True
+            moves._action_done()
+
+        order.action_create_invoice()
+        bill = order.invoice_ids.sorted('id')[-1:]
+        if not bill:
+            raise UserError(_('The purchase order did not create a vendor bill.'))
+        bill.write({'invoice_date': self.billing_date, 'ref': self.invoice_number})
 
         self.env['mdv.agri.cost.line'].create([{
             'name': _('Feed: %(product)s (%(invoice)s)', product=line.product_id.display_name,
@@ -124,12 +140,27 @@ class AgriFeedPurchase(models.Model):
             'amount': line.subtotal,
         } for line in self.line_ids])
 
-        super(AgriFeedPurchase, self).write({'bill_id': bill.id, 'state': 'recorded'})
+        super(AgriFeedPurchase, self).write({
+            'purchase_order_id': order.id,
+            'bill_id': bill.id,
+            'state': 'recorded',
+        })
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Vendor Bill'),
-            'res_model': 'account.move',
-            'res_id': bill.id,
+            'name': _('Purchase Order'),
+            'res_model': 'purchase.order',
+            'res_id': order.id,
+            'view_mode': 'form',
+        }
+
+    def action_view_purchase_order(self):
+        self.ensure_one()
+        if not self.purchase_order_id:
+            raise UserError(_('This feed purchase has no purchase order yet.'))
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'purchase.order',
+            'res_id': self.purchase_order_id.id,
             'view_mode': 'form',
         }
 
@@ -162,7 +193,7 @@ class AgriFeedPurchaseLine(models.Model):
     herd_id = fields.Many2one('mdv.agri.herd', required=True, ondelete='restrict', check_company=True,
                               domain="[('company_id', '=', company_id)]")
     product_id = fields.Many2one('product.product', required=True, check_company=True,
-                                 domain="[('is_storable', '=', True)]")
+                                 domain="[('is_storable', '=', True), ('purchase_ok', '=', True)]")
     quantity = fields.Float('Amount', required=True, digits='Product Unit')
     uom_id = fields.Many2one(related='product_id.uom_id')
     unit_price = fields.Monetary('Unit Price', required=True, currency_field='currency_id')
