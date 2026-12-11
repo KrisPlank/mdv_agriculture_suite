@@ -498,7 +498,12 @@ class TestLivestock(AgriCommon):
         wizard = self.env['mdv.agri.feed.consume.wizard'].create({
             'feed_purchase_line_id': line.id, 'quantity': 25.0,
         })
-        wizard.action_consume()
+        consume_result = wizard.action_consume()
+        self.assertEqual(consume_result['params']['next']['res_id'], purchase.id)
+        self.assertEqual(
+            consume_result['params']['next']['views'],
+            [(self.env.ref('mdv_agriculture_suite.view_agri_feed_purchase_form').id, 'form')],
+        )
         consumption = line.consumption_ids
         self.assertEqual(consumption.state, 'done')
         self.assertEqual(line.consumed_quantity, 25.0)

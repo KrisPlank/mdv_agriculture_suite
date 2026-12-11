@@ -54,6 +54,7 @@ class AgriFeedConsumeWizard(models.TransientModel):
                     'res_model': 'mdv.agri.feed.purchase',
                     'res_id': line.purchase_id.id,
                     'view_mode': 'form',
+                    'views': [(self.env.ref('mdv_agriculture_suite.view_agri_feed_purchase_form').id, 'form')],
                     'target': 'current',
                 },
             },
