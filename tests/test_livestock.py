@@ -495,6 +495,8 @@ class TestLivestock(AgriCommon):
 
         consume_action = line.action_open_consumption_wizard()
         self.assertEqual(consume_action['res_model'], 'mdv.agri.feed.consume.wizard')
+        herd_consume_action = line.with_context(return_to_herd_form=True).action_open_consumption_wizard()
+        self.assertTrue(herd_consume_action['context']['default_return_to_herd_form'])
         wizard = self.env['mdv.agri.feed.consume.wizard'].create({
             'feed_purchase_line_id': line.id, 'quantity': 25.0,
         })

@@ -142,7 +142,7 @@
                             </field>
                         </page>
                         <page string="Feed Batches" name="feed_batches">
-                            <field name="feed_purchase_line_ids" readonly="1">
+                            <field name="feed_purchase_line_ids" context="{'return_to_herd_form': True}" readonly="1">
                                 <list>
                                     <field name="purchase_state" column_invisible="1"/>
                                     <field name="delivered_date"/>

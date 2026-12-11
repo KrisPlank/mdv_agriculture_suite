@@ -12,6 +12,7 @@ class AgriFeedConsumeWizard(models.TransientModel):
     product_id = fields.Many2one(related='feed_purchase_line_id.product_id', readonly=True)
     uom_id = fields.Many2one(related='feed_purchase_line_id.uom_id', readonly=True)
     remaining_quantity = fields.Float(related='feed_purchase_line_id.remaining_quantity', readonly=True)
+    return_to_herd_form = fields.Boolean(default=lambda self: self.env.context.get('default_return_to_herd_form', False))
     quantity = fields.Float('Quantity to Consume', required=True, digits='Product Unit')
     date = fields.Date(required=True, default=fields.Date.context_today)
 
@@ -41,6 +42,24 @@ class AgriFeedConsumeWizard(models.TransientModel):
             'date': self.date,
         })
         log.action_done()
+        if self.return_to_herd_form:
+            next_action = {
+                'type': 'ir.actions.act_window',
+                'res_model': 'mdv.agri.herd',
+                'res_id': line.herd_id.id,
+                'view_mode': 'form',
+                'views': [(self.env.ref('mdv_agriculture_suite.view_agri_herd_form').id, 'form')],
+                'target': 'current',
+            }
+        else:
+            next_action = {
+                'type': 'ir.actions.act_window',
+                'res_model': 'mdv.agri.feed.purchase',
+                'res_id': line.purchase_id.id,
+                'view_mode': 'form',
+                'views': [(self.env.ref('mdv_agriculture_suite.view_agri_feed_purchase_form').id, 'form')],
+                'target': 'current',
+            }
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
@@ -49,13 +68,6 @@ class AgriFeedConsumeWizard(models.TransientModel):
                 'message': _('%(quantity)s %(uom)s consumed for %(herd)s.',
                              quantity=self.quantity, uom=line.uom_id.name, herd=line.herd_id.display_name),
                 'type': 'success',
-                'next': {
-                    'type': 'ir.actions.act_window',
-                    'res_model': 'mdv.agri.feed.purchase',
-                    'res_id': line.purchase_id.id,
-                    'view_mode': 'form',
-                    'views': [(self.env.ref('mdv_agriculture_suite.view_agri_feed_purchase_form').id, 'form')],
-                    'target': 'current',
-                },
+                'next': next_action,
             },
         }

@@ -224,7 +224,10 @@ class AgriFeedPurchaseLine(models.Model):
             'res_model': 'mdv.agri.feed.consume.wizard',
             'view_mode': 'form',
             'target': 'new',
-            'context': {'default_feed_purchase_line_id': self.id},
+            'context': {
+                'default_feed_purchase_line_id': self.id,
+                'default_return_to_herd_form': self.env.context.get('return_to_herd_form', False),
+            },
         }
 
     @api.depends('quantity', 'unit_price')
