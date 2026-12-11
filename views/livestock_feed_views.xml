@@ -64,7 +64,6 @@
                             <field name="consumed_quantity" string="Consumed" readonly="1"/>
                             <field name="remaining_quantity" string="Remaining" readonly="1"/>
                             <button name="action_open_consumption_wizard" type="object" string="Consume"
-                                    icon="fa-cutlery"
                                     invisible="purchase_state != 'recorded' or remaining_quantity &lt;= 0"/>
                         </list>
                     </field>
