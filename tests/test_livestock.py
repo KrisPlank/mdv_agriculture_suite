@@ -133,6 +133,10 @@ class TestLivestock(AgriCommon):
         closeout_action = self.flock.action_open_closeout()
         self.assertEqual(closeout_action['res_id'], self.flock.id)
         self.assertEqual(closeout_action['views'], [(closeout_view.id, 'form')])
+        animal_sales_action = self.env.ref('mdv_agriculture_suite.action_agri_animal_sale')
+        animal_sales_menu = self.env.ref('mdv_agriculture_suite.menu_agri_animal_sale')
+        self.assertEqual(animal_sales_action.res_model, 'mdv.agri.animal.sale')
+        self.assertEqual(animal_sales_menu.parent_id, self.env.ref('mdv_agriculture_suite.menu_agri_livestock_top'))
         invoice_action = self.flock.action_view_closeout_invoice()
         self.assertEqual(invoice_action['res_model'], 'account.move')
         self.assertEqual(invoice_action['res_id'], invoice.id)
@@ -167,6 +171,103 @@ class TestLivestock(AgriCommon):
         with self.assertRaises(UserError):
             self.flock.action_close_and_create_invoice()
         self.assertEqual(self.flock.status, 'active')
+
+    def test_individual_animal_sale_creates_invoice_and_marks_animals_sold(self):
+        second_herd = self.env['mdv.agri.herd'].create({
+            'name': 'Second Dairy Herd', 'farm_id': self.farm.id, 'species_id': self.cattle.id,
+            'herd_type': 'dairy',
+        })
+        other_herd_animal = self.env['mdv.agri.animal'].create({
+            'tag': 'T-103', 'name': 'Fern', 'species_id': self.cattle.id, 'sex': 'female',
+            'herd_id': second_herd.id,
+        })
+        single_animal = self.env['mdv.agri.animal'].create({
+            'tag': 'T-104', 'name': 'Iris', 'species_id': self.cattle.id, 'sex': 'female',
+            'herd_id': self.herd.id,
+        })
+        group_product = self.env['product.product'].create({
+            'name': 'Dairy Cows', 'type': 'service', 'sale_ok': True,
+        })
+        single_product = self.env['product.product'].create({
+            'name': 'Breeding Heifer', 'type': 'service', 'sale_ok': True,
+        })
+        sale_date = self.today - timedelta(days=1)
+        sale = self.env['mdv.agri.animal.sale'].create({
+            'date': sale_date,
+            'partner_id': self.customer.id,
+            'line_ids': [
+                Command.create({
+                    'product_id': group_product.id,
+                    'animal_ids': [Command.set([self.cow.id, self.cow2.id, other_herd_animal.id])],
+                    'price_per_animal': 750.0,
+                }),
+                Command.create({
+                    'product_id': single_product.id,
+                    'animal_ids': [Command.set([single_animal.id])],
+                    'price_per_animal': 900.0,
+                }),
+            ],
+        })
+
+        action = sale.action_create_invoice()
+        invoice = self.env['account.move'].browse(action['res_id'])
+        lines = invoice.invoice_line_ids
+        self.assertEqual(sale.state, 'sold')
+        self.assertEqual(sale.invoice_id, invoice)
+        self.assertEqual(invoice.move_type, 'out_invoice')
+        self.assertEqual(invoice.partner_id, self.customer)
+        self.assertEqual(invoice.invoice_date, sale_date)
+        self.assertEqual(lines.mapped('product_id'), group_product | single_product)
+        self.assertEqual(lines.mapped('quantity'), [3.0, 1.0])
+        self.assertEqual(lines.mapped('price_unit'), [750.0, 900.0])
+        animals = self.cow | self.cow2 | other_herd_animal | single_animal
+        self.assertEqual(animals.mapped('status'), ['sold'] * 4)
+        self.assertEqual(animals.mapped('sale_id'), sale)
+
+        sale.action_reset_to_draft()
+        self.assertEqual(sale.state, 'draft')
+        self.assertFalse(sale.invoice_id)
+        self.assertFalse(invoice.exists())
+        self.assertEqual(animals.mapped('status'), ['active'] * 4)
+        self.assertFalse(animals.mapped('sale_id'))
+        self.assertEqual(len(sale.line_ids), 2)
+
+    def test_individual_animal_sale_rejects_animals_already_sold(self):
+        self.cow.status = 'sold'
+        product = self.env['product.product'].create({
+            'name': 'Dairy Cow', 'type': 'service', 'sale_ok': True,
+        })
+        sale = self.env['mdv.agri.animal.sale'].create({
+            'partner_id': self.customer.id,
+            'line_ids': [Command.create({
+                'product_id': product.id,
+                'animal_ids': [Command.set([self.cow.id])],
+                'price_per_animal': 750.0,
+            })],
+        })
+
+        with self.assertRaises(UserError):
+            sale.action_create_invoice()
+
+    def test_individual_animal_sale_cannot_reset_posted_invoice(self):
+        product = self.env['product.product'].create({
+            'name': 'Dairy Cow', 'type': 'service', 'sale_ok': True,
+        })
+        sale = self.env['mdv.agri.animal.sale'].create({
+            'partner_id': self.customer.id,
+            'line_ids': [Command.create({
+                'product_id': product.id,
+                'animal_ids': [Command.set([self.cow.id])],
+                'price_per_animal': 750.0,
+            })],
+        })
+        sale.action_create_invoice()
+        sale.invoice_id.action_post()
+
+        with self.assertRaises(UserError):
+            sale.action_reset_to_draft()
+        self.assertEqual(sale.state, 'sold')
+        self.assertEqual(self.cow.status, 'sold')
 
     def test_flock_mortality(self):
         self.env['mdv.agri.mortality'].create({'herd_id': self.flock.id, 'count': 12, 'cause': 'disease'})

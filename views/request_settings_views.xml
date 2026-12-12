@@ -285,6 +285,7 @@
     <menuitem id="menu_agri_egg" name="Egg Production" parent="menu_agri_livestock_top" action="action_agri_egg_log" sequence="6"/>
     <menuitem id="menu_agri_feed" name="Feed" parent="menu_agri_livestock_top" action="action_agri_feed_purchase" sequence="7"/>
     <menuitem id="menu_agri_mortality" name="Mortality" parent="menu_agri_livestock_top" action="action_agri_mortality" sequence="8"/>
+    <menuitem id="menu_agri_animal_sale" name="Animal Sales" parent="menu_agri_livestock_top" action="action_agri_animal_sale" sequence="9"/>
 
     <menuitem id="menu_agri_reporting" name="Reporting" parent="menu_agri_root" sequence="40"/>
     <menuitem id="menu_agri_report_cost" name="Budget vs Actual" parent="menu_agri_reporting" action="action_agri_cost_report" sequence="1"/>

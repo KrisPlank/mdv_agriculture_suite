@@ -12,6 +12,7 @@ from . import harvest
 from . import scouting
 from . import weather
 from . import livestock
+from . import livestock_sale
 from . import livestock_health
 from . import livestock_production
 from . import livestock_feed
