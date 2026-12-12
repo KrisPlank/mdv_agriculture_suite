@@ -224,6 +224,9 @@ class TestLivestock(AgriCommon):
         animals = self.cow | self.cow2 | other_herd_animal | single_animal
         self.assertEqual(animals.mapped('status'), ['sold'] * 4)
         self.assertEqual(animals.mapped('sale_id'), sale)
+        self.assertEqual(animals.mapped('sale_line_id').mapped('sale_id'), sale)
+        self.assertEqual(other_herd_animal.sale_herd_id, second_herd)
+        self.assertEqual(other_herd_animal.sale_farm_id, self.farm)
 
         sale.action_reset_to_draft()
         self.assertEqual(sale.state, 'draft')
@@ -231,7 +234,70 @@ class TestLivestock(AgriCommon):
         self.assertFalse(invoice.exists())
         self.assertEqual(animals.mapped('status'), ['active'] * 4)
         self.assertFalse(animals.mapped('sale_id'))
+        self.assertFalse(animals.mapped('sale_line_id'))
+        self.assertFalse(animals.mapped('sale_herd_id'))
+        self.assertFalse(animals.mapped('sale_farm_id'))
         self.assertEqual(len(sale.line_ids), 2)
+
+    def test_sheep_and_goats_sales_report_groups_sale_dimensions(self):
+        goat_species = self.env.ref('mdv_agriculture_suite.species_goat')
+        goat_herd = self.env['mdv.agri.herd'].create({
+            'name': 'Sales Report Goat Herd', 'farm_id': self.farm.id, 'species_id': goat_species.id,
+            'herd_type': 'small_ruminant',
+        })
+        dam = self.env['mdv.agri.animal'].create({
+            'tag': 'G-SALE-DAM', 'name': 'Sales Dam', 'species_id': goat_species.id,
+            'sex': 'female', 'herd_id': goat_herd.id,
+        })
+        sire = self.env['mdv.agri.animal'].create({
+            'tag': 'G-SALE-SIRE', 'name': 'Sales Sire', 'species_id': goat_species.id,
+            'sex': 'male', 'herd_id': goat_herd.id,
+        })
+        kid = self.env['mdv.agri.animal'].create({
+            'tag': 'G-SALE-KID', 'name': 'Sales Kid', 'species_id': goat_species.id,
+            'sex': 'female', 'herd_id': goat_herd.id, 'dam_id': dam.id, 'sire_id': sire.id,
+        })
+        sale_date = self.today - timedelta(days=3)
+        sale = self.env['mdv.agri.animal.sale'].create({
+            'date': sale_date,
+            'partner_id': self.customer.id,
+            'income_account_id': self.animal_sales_account.id,
+            'line_ids': [Command.create({
+                'description': 'Breeding goat',
+                'animal_ids': [Command.set([kid.id])],
+                'price_per_animal': 825.0,
+            })],
+        })
+        sale.action_create_invoice()
+        kid.write({
+            'sale_line_id': False,
+            'sale_herd_id': False,
+            'sale_farm_id': False,
+        })
+        self.env['mdv.agri.animal.sale.report']._backfill_existing_sales()
+        self.env.flush_all()
+
+        report = self.env['mdv.agri.animal.sale.report'].search([
+            ('sale_id', '=', sale.id),
+            ('animal_id', '=', kid.id),
+        ])
+        self.assertEqual(len(report), 1)
+        self.assertEqual(report.date, sale_date)
+        self.assertEqual(report.partner_id, self.customer)
+        self.assertEqual(report.description, 'Breeding goat')
+        self.assertEqual(report.herd_id, goat_herd)
+        self.assertEqual(report.farm_id, self.farm)
+        self.assertEqual(report.dam_id, dam)
+        self.assertEqual(report.sire_id, sire)
+        self.assertEqual(report.animal_count, 1)
+        self.assertEqual(report.price_per_animal, 825.0)
+        self.assertEqual(report.revenue, 825.0)
+
+        sale.action_reset_to_draft()
+        self.env.flush_all()
+        self.assertFalse(self.env['mdv.agri.animal.sale.report'].search_count([
+            ('sale_id', '=', sale.id),
+        ]))
 
     def test_individual_animal_sale_rejects_animals_already_sold(self):
         self.cow.status = 'sold'

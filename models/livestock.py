@@ -433,8 +433,15 @@ class AgriAnimal(models.Model):
     offspring_ids = fields.One2many('mdv.agri.animal', 'dam_id', string='Offspring')
     status = fields.Selection([('active', 'Active'), ('sold', 'Sold'), ('dead', 'Dead'), ('culled', 'Culled')],
                               default='active', required=True, tracking=True)
-    sale_id = fields.Many2one('mdv.agri.animal.sale', readonly=True, copy=False, ondelete='restrict',
+    sale_id = fields.Many2one('mdv.agri.animal.sale', readonly=True, copy=False, ondelete='restrict', index=True,
                               check_company=True)
+    sale_line_id = fields.Many2one('mdv.agri.animal.sale.line', readonly=True, copy=False, ondelete='restrict',
+                                   index=True,
+                                   check_company=True)
+    sale_herd_id = fields.Many2one('mdv.agri.herd', readonly=True, copy=False, ondelete='restrict',
+                                   check_company=True)
+    sale_farm_id = fields.Many2one('mdv.agri.farm', readonly=True, copy=False, ondelete='restrict',
+                                   check_company=True)
     purpose = fields.Selection([('dairy', 'Dairy'), ('meat', 'Meat'), ('breeding', 'Breeding'),
                                 ('draught', 'Draught'), ('wool', 'Wool')])
     lactation_status = fields.Selection([('lactating', 'Lactating'), ('dry', 'Dry'), ('none', 'Not in Milk')],

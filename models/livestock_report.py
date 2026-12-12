@@ -1,4 +1,5 @@
-from odoo import fields, models, tools
+from odoo import _, fields, models, tools
+from odoo.exceptions import ValidationError
 
 
 class AgriLambingReport(models.Model):
@@ -102,6 +103,75 @@ class AgriAnimalHealthReport(models.Model):
                     JOIN res_company company ON company.id = herd.company_id
                     WHERE herd.herd_type = 'small_ruminant'
                 ) events
+            )""" % self._table)
+
+
+class AgriAnimalSaleReport(models.Model):
+    _name = 'mdv.agri.animal.sale.report'
+    _description = 'Sheep and Goats Sales Analysis'
+    _auto = False
+    _order = 'date desc, sale_id, animal_id'
+
+    sale_id = fields.Many2one('mdv.agri.animal.sale', readonly=True)
+    sale_line_id = fields.Many2one('mdv.agri.animal.sale.line', readonly=True)
+    invoice_id = fields.Many2one('account.move', readonly=True)
+    date = fields.Date(readonly=True)
+    partner_id = fields.Many2one('res.partner', 'Customer', readonly=True)
+    animal_id = fields.Many2one('mdv.agri.animal', readonly=True)
+    description = fields.Char(readonly=True)
+    herd_id = fields.Many2one('mdv.agri.herd', readonly=True)
+    farm_id = fields.Many2one('mdv.agri.farm', readonly=True)
+    species_id = fields.Many2one('mdv.agri.animal.species', readonly=True)
+    breed_id = fields.Many2one('mdv.agri.animal.breed', readonly=True)
+    dam_id = fields.Many2one('mdv.agri.animal', readonly=True)
+    sire_id = fields.Many2one('mdv.agri.animal', readonly=True)
+    company_id = fields.Many2one('res.company', readonly=True)
+    currency_id = fields.Many2one('res.currency', readonly=True)
+    animal_count = fields.Integer('Animals Sold', readonly=True, aggregator='sum')
+    price_per_animal = fields.Monetary(
+        'Price per Animal', currency_field='currency_id', readonly=True, aggregator='avg')
+    revenue = fields.Monetary('Revenue', currency_field='currency_id', readonly=True, aggregator='sum')
+
+    def _backfill_existing_sales(self):
+        animals = self.env['mdv.agri.animal'].search([
+            ('sale_id', '!=', False),
+            ('sale_line_id', '=', False),
+        ])
+        for animal in animals:
+            lines = animal.sale_id.line_ids.filtered(lambda line: animal in line.animal_ids)
+            if len(lines) != 1:
+                raise ValidationError(_(
+                    'Could not identify exactly one sale line for animal %(animal)s in sale %(sale)s.',
+                    animal=animal.display_name,
+                    sale=animal.sale_id.display_name,
+                ))
+            animal.write({
+                'sale_line_id': lines.id,
+                'sale_herd_id': animal.herd_id.id,
+                'sale_farm_id': animal.farm_id.id,
+            })
+
+    def init(self):
+        self._backfill_existing_sales()
+        tools.drop_view_if_exists(self.env.cr, self._table)
+        self.env.cr.execute("""
+            CREATE OR REPLACE VIEW %s AS (
+                SELECT ROW_NUMBER() OVER (
+                           ORDER BY sale.date, sale.id, sale_line.id, animal.id
+                       ) AS id,
+                       sale.id AS sale_id, sale_line.id AS sale_line_id, sale.invoice_id,
+                       sale.date, sale.partner_id, animal.id AS animal_id, sale_line.description,
+                       animal.sale_herd_id AS herd_id, animal.sale_farm_id AS farm_id,
+                       animal.species_id, animal.breed_id, animal.dam_id, animal.sire_id,
+                       sale.company_id, company.currency_id,
+                       1 AS animal_count, sale_line.price_per_animal,
+                       sale_line.price_per_animal AS revenue
+                FROM mdv_agri_animal_sale sale
+                JOIN mdv_agri_animal_sale_line sale_line ON sale_line.sale_id = sale.id
+                JOIN mdv_agri_animal animal ON animal.sale_line_id = sale_line.id
+                JOIN mdv_agri_herd herd ON herd.id = animal.sale_herd_id
+                JOIN res_company company ON company.id = sale.company_id
+                WHERE sale.state = 'sold' AND herd.herd_type = 'small_ruminant'
             )""" % self._table)
 
 

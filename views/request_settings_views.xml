@@ -300,6 +300,7 @@
     <menuitem id="menu_agri_report_animal_health" name="Animal Health" parent="menu_agri_report_small_ruminant" action="action_agri_animal_health_analysis" sequence="2"/>
     <menuitem id="menu_agri_report_milk_production" name="Milk Production" parent="menu_agri_report_small_ruminant" action="action_agri_small_ruminant_milk_analysis" sequence="3"/>
     <menuitem id="menu_agri_report_feed_costs" name="Feed Costs" parent="menu_agri_report_small_ruminant" action="action_agri_small_ruminant_feed_cost_analysis" sequence="4"/>
+    <menuitem id="menu_agri_report_animal_sales" name="Sales" parent="menu_agri_report_small_ruminant" action="action_agri_animal_sale_analysis" sequence="5"/>
 
     <menuitem id="menu_agri_config" name="Configuration" parent="menu_agri_root" sequence="90" groups="group_agri_manager"/>
     <menuitem id="menu_agri_settings" name="Settings" parent="menu_agri_config" action="action_agri_settings" sequence="1"/>

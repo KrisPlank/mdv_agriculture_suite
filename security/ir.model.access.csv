@@ -54,6 +54,8 @@ access_animal_health_report_user,animal health report user,model_mdv_agri_animal
 access_animal_health_report_manager,animal health report manager,model_mdv_agri_animal_health_report,group_agri_manager,1,0,0,0
 access_broiler_report_user,broiler report user,model_mdv_agri_broiler_report,group_agri_user,1,0,0,0
 access_broiler_report_manager,broiler report manager,model_mdv_agri_broiler_report,group_agri_manager,1,0,0,0
+access_animal_sale_report_user,animal sale report user,model_mdv_agri_animal_sale_report,group_agri_user,1,0,0,0
+access_animal_sale_report_manager,animal sale report manager,model_mdv_agri_animal_sale_report,group_agri_manager,1,0,0,0
 access_vet_treatment_user,vet.treatment user,model_mdv_agri_vet_treatment,group_agri_user,1,1,1,0
 access_vet_treatment_manager,vet.treatment manager,model_mdv_agri_vet_treatment,group_agri_manager,1,1,1,1
 access_milk_log_user,milk.log user,model_mdv_agri_milk_log,group_agri_user,1,1,1,0

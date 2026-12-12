@@ -436,4 +436,113 @@
         <field name="view_id" ref="view_agri_broiler_analysis_list"/>
         <field name="act_window_id" ref="action_agri_broiler_analysis"/>
     </record>
+
+    <record id="view_agri_animal_sale_analysis_list" model="ir.ui.view">
+        <field name="name">mdv.agri.animal.sale.analysis.list</field>
+        <field name="model">mdv.agri.animal.sale.report</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="date"/>
+                <field name="sale_id"/>
+                <field name="partner_id"/>
+                <field name="animal_id"/>
+                <field name="description"/>
+                <field name="dam_id"/>
+                <field name="sire_id"/>
+                <field name="herd_id"/>
+                <field name="farm_id"/>
+                <field name="animal_count" sum="Animals Sold"/>
+                <field name="price_per_animal" avg="Average Price"/>
+                <field name="revenue" sum="Revenue"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_agri_animal_sale_analysis_graph" model="ir.ui.view">
+        <field name="name">mdv.agri.animal.sale.analysis.graph</field>
+        <field name="model">mdv.agri.animal.sale.report</field>
+        <field name="arch" type="xml">
+            <graph string="Animal Sales" type="bar">
+                <field name="date" interval="month"/>
+                <field name="revenue" type="measure"/>
+                <field name="animal_count" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_agri_animal_sale_analysis_pivot" model="ir.ui.view">
+        <field name="name">mdv.agri.animal.sale.analysis.pivot</field>
+        <field name="model">mdv.agri.animal.sale.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Animal Sales">
+                <field name="herd_id" type="row"/>
+                <field name="farm_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="animal_count" type="measure"/>
+                <field name="price_per_animal" type="measure"/>
+                <field name="revenue" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_agri_animal_sale_analysis_search" model="ir.ui.view">
+        <field name="name">mdv.agri.animal.sale.analysis.search</field>
+        <field name="model">mdv.agri.animal.sale.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="sale_id"/>
+                <field name="invoice_id"/>
+                <field name="partner_id"/>
+                <field name="animal_id"/>
+                <field name="description"/>
+                <field name="species_id"/>
+                <field name="breed_id"/>
+                <field name="dam_id"/>
+                <field name="sire_id"/>
+                <field name="herd_id"/>
+                <field name="farm_id"/>
+                <filter name="sale_date" string="Sale Date" date="date"/>
+                <group>
+                    <filter name="group_sale" string="Sale" context="{'group_by': 'sale_id'}"/>
+                    <filter name="group_animal" string="Animal" context="{'group_by': 'animal_id'}"/>
+                    <filter name="group_dam" string="Dam" context="{'group_by': 'dam_id'}"/>
+                    <filter name="group_sire" string="Sire" context="{'group_by': 'sire_id'}"/>
+                    <filter name="group_herd" string="Herd" context="{'group_by': 'herd_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_species" string="Species" context="{'group_by': 'species_id'}"/>
+                    <filter name="group_breed" string="Breed" context="{'group_by': 'breed_id'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_description" string="Description" context="{'group_by': 'description'}"/>
+                    <filter name="group_sale_date" string="Sale Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_agri_animal_sale_analysis" model="ir.actions.act_window">
+        <field name="name">Sales</field>
+        <field name="res_model">mdv.agri.animal.sale.report</field>
+        <field name="domain">[('herd_id.herd_type', '=', 'small_ruminant')]</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="search_view_id" ref="view_agri_animal_sale_analysis_search"/>
+    </record>
+    <record id="action_agri_animal_sale_analysis_graph" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="view_agri_animal_sale_analysis_graph"/>
+        <field name="act_window_id" ref="action_agri_animal_sale_analysis"/>
+    </record>
+    <record id="action_agri_animal_sale_analysis_pivot" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="view_agri_animal_sale_analysis_pivot"/>
+        <field name="act_window_id" ref="action_agri_animal_sale_analysis"/>
+    </record>
+    <record id="action_agri_animal_sale_analysis_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="3"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_agri_animal_sale_analysis_list"/>
+        <field name="act_window_id" ref="action_agri_animal_sale_analysis"/>
+    </record>
 </odoo>

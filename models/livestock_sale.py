@@ -70,7 +70,15 @@ class AgriAnimalSale(models.Model):
             'invoice_date': self.date,
             'invoice_line_ids': invoice_lines,
         })
-        self.env['mdv.agri.animal'].browse(animal_ids).write({'status': 'sold', 'sale_id': self.id})
+        for line in self.line_ids:
+            for animal in line.animal_ids:
+                animal.write({
+                    'status': 'sold',
+                    'sale_id': self.id,
+                    'sale_line_id': line.id,
+                    'sale_herd_id': animal.herd_id.id,
+                    'sale_farm_id': animal.farm_id.id,
+                })
         super(AgriAnimalSale, self).write({'invoice_id': invoice.id, 'state': 'sold'})
         return {
             'type': 'ir.actions.act_window',
@@ -86,11 +94,18 @@ class AgriAnimalSale(models.Model):
         if self.invoice_id.state != 'draft':
             raise UserError(_('Only an animal sale with a draft invoice can be reset.'))
         animals = self.line_ids.mapped('animal_ids')
-        if animals.filtered(lambda animal: animal.sale_id != self or animal.status != 'sold'):
+        if animals.filtered(lambda animal: animal.sale_id != self or animal.status != 'sold'
+                            or animal.sale_line_id.sale_id != self):
             raise UserError(_('Animals in this sale have changed; the sale cannot be reset.'))
 
         invoice = self.invoice_id
-        animals.write({'status': 'active', 'sale_id': False})
+        animals.write({
+            'status': 'active',
+            'sale_id': False,
+            'sale_line_id': False,
+            'sale_herd_id': False,
+            'sale_farm_id': False,
+        })
         super(AgriAnimalSale, self).write({'invoice_id': False, 'state': 'draft'})
         invoice.unlink()
         return {
