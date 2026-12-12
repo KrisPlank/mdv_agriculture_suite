@@ -15,7 +15,7 @@ class AgriAnimalSale(models.Model):
     currency_id = fields.Many2one(related='company_id.currency_id')
     income_account_id = fields.Many2one(
         'account.account', 'Income Account', required=True, check_company=True,
-        domain="[('account_type', 'in', ('income', 'income_other')), ('deprecated', '=', False)]")
+        domain="[('account_type', 'in', ('income', 'income_other'))]")
     state = fields.Selection([('draft', 'Draft'), ('sold', 'Sold')], default='draft', required=True, tracking=True)
     invoice_id = fields.Many2one('account.move', 'Invoice', readonly=True, copy=False, ondelete='restrict')
     line_ids = fields.One2many('mdv.agri.animal.sale.line', 'sale_id', string='Animals to Sell', copy=True)
@@ -37,8 +37,8 @@ class AgriAnimalSale(models.Model):
         self.ensure_one()
         if self.state != 'draft':
             raise UserError(_('Only animal sales in draft can create an invoice.'))
-        if self.income_account_id.account_type not in ('income', 'income_other') or self.income_account_id.deprecated:
-            raise UserError(_('Choose an active income account for this sale.'))
+        if self.income_account_id.account_type not in ('income', 'income_other'):
+            raise UserError(_('Choose an income account for this sale.'))
         if not self.line_ids:
             raise UserError(_('Add at least one group of animals to sell.'))
 
