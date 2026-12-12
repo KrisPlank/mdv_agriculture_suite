@@ -56,8 +56,8 @@ class AgriHerd(models.Model):
     closeout_customer_id = fields.Many2one('res.partner', 'Customer', check_company=True, copy=False)
     closeout_product_id = fields.Many2one(
         'product.product', 'Sales Product', check_company=True, copy=False,
-        domain="[('type', '=', 'service'), ('sale_ok', '=', True)]",
-        help='Use a saleable service product so flock sales do not require incoming inventory.')
+        domain="[('sale_ok', '=', True)]",
+        help='This product is used on the closeout invoice; no incoming inventory is required.')
     closeout_animals_sold = fields.Integer('Number of animals sold', compute='_compute_closeout_animals_sold',
                                            store=True)
     closeout_culls = fields.Integer('Number of culls', default=0, copy=False)
@@ -255,8 +255,8 @@ class AgriHerd(models.Model):
             raise UserError(_('Select the customer for this closeout.'))
         if not self.closeout_product_id:
             raise UserError(_('Select the sales product for this closeout.'))
-        if self.closeout_product_id.type != 'service' or not self.closeout_product_id.sale_ok:
-            raise UserError(_('The closeout product must be a saleable service product.'))
+        if not self.closeout_product_id.sale_ok:
+            raise UserError(_('The closeout product must be saleable.'))
         batches = self.closeout_batch_ids
         if not batches or any(batch.animals_sold <= 0 for batch in batches):
             raise UserError(_('Add at least one batch with a positive number of animals sold.'))

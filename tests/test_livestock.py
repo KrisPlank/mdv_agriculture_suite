@@ -87,7 +87,7 @@ class TestLivestock(AgriCommon):
 
     def test_flock_closeout_creates_invoice_and_can_reset(self):
         sales_product = self.env['product.product'].create({
-            'name': 'Test Live Chickens', 'type': 'service', 'sale_ok': True,
+            'name': 'Test Live Chickens', 'type': 'consu', 'is_storable': True, 'sale_ok': True,
         })
         self.flock.write({
             'closeout_customer_id': self.customer.id,
@@ -150,7 +150,7 @@ class TestLivestock(AgriCommon):
         self.assertEqual(self.flock.closeout_batch_ids.mapped('animals_sold'), [480, 500])
         self.assertEqual(self.flock.closeout_leftover_feed, 30.5)
 
-    def test_flock_closeout_requires_a_saleable_service_product(self):
+    def test_flock_closeout_requires_a_saleable_product(self):
         self.flock.write({
             'closeout_customer_id': self.customer.id,
             'closeout_batch_ids': [Command.create({
@@ -162,7 +162,7 @@ class TestLivestock(AgriCommon):
         with self.assertRaises(UserError):
             self.flock.action_close_and_create_invoice()
         self.flock.closeout_product_id = self.env['product.product'].create({
-            'name': 'Invalid Stock Product', 'type': 'consu', 'sale_ok': True,
+            'name': 'Unsaleable Product', 'type': 'service', 'sale_ok': False,
         })
         with self.assertRaises(UserError):
             self.flock.action_close_and_create_invoice()
