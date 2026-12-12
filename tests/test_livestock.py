@@ -30,6 +30,10 @@ class TestLivestock(AgriCommon):
         cls.flock = cls.env['mdv.agri.herd'].create({
             'name': 'Test Layers', 'farm_id': cls.farm.id, 'species_id': cls.poultry.id, 'herd_type': 'layers',
             'is_flock': True, 'initial_count': 1000, 'placement_date': cls.today - timedelta(days=150)})
+        cls.animal_sales_account = cls.env['account.account'].create({
+            'name': 'Test Animal Sales Income', 'code': 'TAS001', 'account_type': 'income',
+            'company_id': cls.company.id,
+        })
 
     def test_herd_counts(self):
         self.assertEqual(self.herd.current_count, 2)
@@ -185,24 +189,19 @@ class TestLivestock(AgriCommon):
             'tag': 'T-104', 'name': 'Iris', 'species_id': self.cattle.id, 'sex': 'female',
             'herd_id': self.herd.id,
         })
-        group_product = self.env['product.product'].create({
-            'name': 'Dairy Cows', 'type': 'service', 'sale_ok': True,
-        })
-        single_product = self.env['product.product'].create({
-            'name': 'Breeding Heifer', 'type': 'service', 'sale_ok': True,
-        })
         sale_date = self.today - timedelta(days=1)
         sale = self.env['mdv.agri.animal.sale'].create({
             'date': sale_date,
             'partner_id': self.customer.id,
+            'income_account_id': self.animal_sales_account.id,
             'line_ids': [
                 Command.create({
-                    'product_id': group_product.id,
+                    'description': 'Dairy cows',
                     'animal_ids': [Command.set([self.cow.id, self.cow2.id, other_herd_animal.id])],
                     'price_per_animal': 750.0,
                 }),
                 Command.create({
-                    'product_id': single_product.id,
+                    'description': 'Breeding heifer',
                     'animal_ids': [Command.set([single_animal.id])],
                     'price_per_animal': 900.0,
                 }),
@@ -217,9 +216,11 @@ class TestLivestock(AgriCommon):
         self.assertEqual(invoice.move_type, 'out_invoice')
         self.assertEqual(invoice.partner_id, self.customer)
         self.assertEqual(invoice.invoice_date, sale_date)
-        self.assertEqual(lines.mapped('product_id'), group_product | single_product)
         self.assertEqual(lines.mapped('quantity'), [3.0, 1.0])
         self.assertEqual(lines.mapped('price_unit'), [750.0, 900.0])
+        self.assertEqual(lines.mapped('account_id'), self.animal_sales_account)
+        self.assertEqual(lines.mapped('name'), ['Dairy cows', 'Breeding heifer'])
+        self.assertFalse(lines.mapped('product_id'))
         animals = self.cow | self.cow2 | other_herd_animal | single_animal
         self.assertEqual(animals.mapped('status'), ['sold'] * 4)
         self.assertEqual(animals.mapped('sale_id'), sale)
@@ -234,13 +235,11 @@ class TestLivestock(AgriCommon):
 
     def test_individual_animal_sale_rejects_animals_already_sold(self):
         self.cow.status = 'sold'
-        product = self.env['product.product'].create({
-            'name': 'Dairy Cow', 'type': 'service', 'sale_ok': True,
-        })
         sale = self.env['mdv.agri.animal.sale'].create({
             'partner_id': self.customer.id,
+            'income_account_id': self.animal_sales_account.id,
             'line_ids': [Command.create({
-                'product_id': product.id,
+                'description': 'Dairy cow',
                 'animal_ids': [Command.set([self.cow.id])],
                 'price_per_animal': 750.0,
             })],
@@ -250,13 +249,11 @@ class TestLivestock(AgriCommon):
             sale.action_create_invoice()
 
     def test_individual_animal_sale_cannot_reset_posted_invoice(self):
-        product = self.env['product.product'].create({
-            'name': 'Dairy Cow', 'type': 'service', 'sale_ok': True,
-        })
         sale = self.env['mdv.agri.animal.sale'].create({
             'partner_id': self.customer.id,
+            'income_account_id': self.animal_sales_account.id,
             'line_ids': [Command.create({
-                'product_id': product.id,
+                'description': 'Dairy cow',
                 'animal_ids': [Command.set([self.cow.id])],
                 'price_per_animal': 750.0,
             })],

@@ -13,6 +13,9 @@ class AgriAnimalSale(models.Model):
     partner_id = fields.Many2one('res.partner', 'Customer', required=True, check_company=True, tracking=True)
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
     currency_id = fields.Many2one(related='company_id.currency_id')
+    income_account_id = fields.Many2one(
+        'account.account', 'Income Account', required=True, check_company=True,
+        domain="[('account_type', 'in', ('income', 'income_other')), ('deprecated', '=', False)]")
     state = fields.Selection([('draft', 'Draft'), ('sold', 'Sold')], default='draft', required=True, tracking=True)
     invoice_id = fields.Many2one('account.move', 'Invoice', readonly=True, copy=False, ondelete='restrict')
     line_ids = fields.One2many('mdv.agri.animal.sale.line', 'sale_id', string='Animals to Sell', copy=True)
@@ -21,7 +24,7 @@ class AgriAnimalSale(models.Model):
         if {'state', 'invoice_id'} & vals.keys():
             raise UserError(_('Use the animal sale actions to change its state or invoice.'))
         if any(sale.state != 'draft' for sale in self) and {
-                'date', 'partner_id', 'company_id', 'line_ids'} & vals.keys():
+                'date', 'partner_id', 'company_id', 'income_account_id', 'line_ids'} & vals.keys():
             raise UserError(_('Reset the animal sale to draft before editing it.'))
         return super().write(vals)
 
@@ -34,15 +37,16 @@ class AgriAnimalSale(models.Model):
         self.ensure_one()
         if self.state != 'draft':
             raise UserError(_('Only animal sales in draft can create an invoice.'))
+        if self.income_account_id.account_type not in ('income', 'income_other') or self.income_account_id.deprecated:
+            raise UserError(_('Choose an active income account for this sale.'))
         if not self.line_ids:
             raise UserError(_('Add at least one group of animals to sell.'))
 
         invoice_lines = []
         animal_ids = []
         for line in self.line_ids:
-            if (not line.product_id or not line.product_id.sale_ok
-                    or (line.product_id.company_id and line.product_id.company_id != self.company_id)):
-                raise UserError(_('Choose a saleable product for each animal sale line.'))
+            if not line.description or not line.description.strip():
+                raise UserError(_('Enter a description for each animal sale line.'))
             if not line.animal_ids:
                 raise UserError(_('Choose at least one animal for each sale line.'))
             if line.animal_ids.filtered(
@@ -51,8 +55,8 @@ class AgriAnimalSale(models.Model):
                 raise UserError(_('Only active animals from this company can be sold.'))
             animal_ids.extend(line.animal_ids.ids)
             invoice_lines.append((0, 0, {
-                'product_id': line.product_id.id,
-                'name': line.product_id.display_name,
+                'account_id': self.income_account_id.id,
+                'name': line.description,
                 'quantity': line.animal_count,
                 'price_unit': line.price_per_animal,
             }))
@@ -115,8 +119,7 @@ class AgriAnimalSaleLine(models.Model):
 
     sale_id = fields.Many2one('mdv.agri.animal.sale', required=True, ondelete='cascade', check_company=True)
     company_id = fields.Many2one(related='sale_id.company_id')
-    product_id = fields.Many2one('product.product', required=True, check_company=True,
-                                 domain=[('sale_ok', '=', True)])
+    description = fields.Char('Description', required=True)
     animal_ids = fields.Many2many('mdv.agri.animal', string='Animals',
                                   domain=[('status', '=', 'active'), ('sale_id', '=', False)])
     animal_count = fields.Integer(compute='_compute_animal_count')

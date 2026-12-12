@@ -269,13 +269,14 @@
                         </group>
                         <group>
                             <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="income_account_id" readonly="state != 'draft'"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="invoice_id" invisible="1"/>
                         </group>
                     </group>
                     <field name="line_ids" nolabel="1" readonly="state != 'draft'">
                         <list editable="bottom">
-                            <field name="product_id" domain="[('sale_ok', '=', True)]"/>
+                            <field name="description"/>
                             <field name="animal_ids" widget="many2many_tags"
                                    domain="[('company_id', '=', parent.company_id), ('status', '=', 'active'), ('sale_id', '=', False)]"
                                    options="{'no_create': True}"/>
