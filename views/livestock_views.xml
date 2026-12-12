@@ -205,6 +205,7 @@
                         <group>
                             <field name="closeout_date" string="Date" readonly="status == 'closed'"/>
                             <field name="closeout_customer_id" string="Customer" readonly="status == 'closed'"/>
+                            <field name="closeout_product_id" readonly="status == 'closed'"/>
                             <field name="closeout_animals_sold" string="Number of animals sold" readonly="1"/>
                         </group>
                         <group>

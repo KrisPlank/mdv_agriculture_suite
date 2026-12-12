@@ -86,8 +86,12 @@ class TestLivestock(AgriCommon):
             })
 
     def test_flock_closeout_creates_invoice_and_can_reset(self):
+        sales_product = self.env['product.product'].create({
+            'name': 'Test Live Chickens', 'type': 'service', 'sale_ok': True,
+        })
         self.flock.write({
             'closeout_customer_id': self.customer.id,
+            'closeout_product_id': sales_product.id,
             'closeout_culls': 20,
             'closeout_leftover_feed': 30.5,
             'closeout_batch_ids': [
@@ -116,10 +120,12 @@ class TestLivestock(AgriCommon):
         self.assertEqual(len(invoice.invoice_line_ids), 2)
         self.assertEqual(invoice.invoice_line_ids.mapped('quantity'), [480, 500])
         self.assertEqual(invoice.invoice_line_ids.mapped('price_unit'), [25.0, 23.0])
-        self.assertEqual(invoice.invoice_line_ids.mapped('product_id.name'), [
-            '%s-%s' % (self.today - timedelta(days=2), self.flock.name),
-            '%s-%s' % (self.today - timedelta(days=1), self.flock.name),
-        ])
+        self.assertEqual(invoice.invoice_line_ids.mapped('product_id'), sales_product)
+        self.assertEqual(invoice.invoice_line_ids.mapped('name'), [sales_product.display_name] * 2)
+        self.assertFalse(self.env['product.product'].search([
+            ('name', '=', '%s-%s' % (self.today - timedelta(days=2), self.flock.name)),
+            ('type', '=', 'service'),
+        ]))
         self.assertEqual(self.flock.status, 'closed')
         self.assertEqual(self.flock.current_count, 0)
         self.assertEqual(self.flock.closeout_mortality_id.count, 20)
@@ -143,6 +149,24 @@ class TestLivestock(AgriCommon):
         self.assertFalse(self.flock.closeout_mortality_id)
         self.assertEqual(self.flock.closeout_batch_ids.mapped('animals_sold'), [480, 500])
         self.assertEqual(self.flock.closeout_leftover_feed, 30.5)
+
+    def test_flock_closeout_requires_a_saleable_service_product(self):
+        self.flock.write({
+            'closeout_customer_id': self.customer.id,
+            'closeout_batch_ids': [Command.create({
+                'animals_sold': 10, 'price_per_animal': 25.0, 'average_weight': 4.5,
+            })],
+        })
+        self.flock.closeout_culls = self.flock.current_count
+
+        with self.assertRaises(UserError):
+            self.flock.action_close_and_create_invoice()
+        self.flock.closeout_product_id = self.env['product.product'].create({
+            'name': 'Invalid Stock Product', 'type': 'consu', 'sale_ok': True,
+        })
+        with self.assertRaises(UserError):
+            self.flock.action_close_and_create_invoice()
+        self.assertEqual(self.flock.status, 'active')
 
     def test_flock_mortality(self):
         self.env['mdv.agri.mortality'].create({'herd_id': self.flock.id, 'count': 12, 'cause': 'disease'})
@@ -290,6 +314,9 @@ class TestLivestock(AgriCommon):
             'name': 'Test Broiler Flock', 'farm_id': self.farm.id, 'species_id': self.poultry.id,
             'herd_type': 'broilers', 'is_flock': True, 'initial_count': 100,
             'placement_date': self.today - timedelta(days=50), 'closeout_customer_id': self.customer.id,
+            'closeout_product_id': self.env['product.product'].create({
+                'name': 'Test Broiler Sales', 'type': 'service', 'sale_ok': True,
+            }).id,
             'closeout_batch_ids': [
                 Command.create({
                     'date': self.today - timedelta(days=1), 'animals_sold': 10,

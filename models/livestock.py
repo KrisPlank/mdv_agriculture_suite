@@ -54,6 +54,10 @@ class AgriHerd(models.Model):
     feed_purchase_line_ids = fields.One2many('mdv.agri.feed.purchase.line', 'herd_id', string='Feed Purchases')
     closeout_date = fields.Date('Date', required=True, default=fields.Date.context_today, copy=False)
     closeout_customer_id = fields.Many2one('res.partner', 'Customer', check_company=True, copy=False)
+    closeout_product_id = fields.Many2one(
+        'product.product', 'Sales Product', check_company=True, copy=False,
+        domain="[('type', '=', 'service'), ('sale_ok', '=', True)]",
+        help='Use a saleable service product so flock sales do not require incoming inventory.')
     closeout_animals_sold = fields.Integer('Number of animals sold', compute='_compute_closeout_animals_sold',
                                            store=True)
     closeout_culls = fields.Integer('Number of culls', default=0, copy=False)
@@ -249,6 +253,10 @@ class AgriHerd(models.Model):
             raise UserError(_('Cancel the confirmed closeout invoice before creating another invoice.'))
         if not self.closeout_customer_id:
             raise UserError(_('Select the customer for this closeout.'))
+        if not self.closeout_product_id:
+            raise UserError(_('Select the sales product for this closeout.'))
+        if self.closeout_product_id.type != 'service' or not self.closeout_product_id.sale_ok:
+            raise UserError(_('The closeout product must be a saleable service product.'))
         batches = self.closeout_batch_ids
         if not batches or any(batch.animals_sold <= 0 for batch in batches):
             raise UserError(_('Add at least one batch with a positive number of animals sold.'))
@@ -257,21 +265,9 @@ class AgriHerd(models.Model):
 
         invoice_lines = []
         for batch in batches:
-            product_name = '%s-%s' % (fields.Date.to_string(batch.date), self.name)
-            product_model = self.env['product.product'].sudo()
-            product = product_model.search([
-                ('name', '=', product_name), ('type', '=', 'service'),
-            ], limit=1)
-            if not product:
-                product = product_model.create({
-                    'name': product_name,
-                    'type': 'service',
-                    'sale_ok': True,
-                })
             invoice_lines.append((0, 0, {
-                'product_id': product.id,
-                'name': _('%(product)s (Average weight: %(weight)s lb)',
-                          product=product_name, weight=batch.average_weight),
+                'product_id': self.closeout_product_id.id,
+                'name': self.closeout_product_id.display_name,
                 'quantity': batch.animals_sold,
                 'price_unit': batch.price_per_animal,
             }))
